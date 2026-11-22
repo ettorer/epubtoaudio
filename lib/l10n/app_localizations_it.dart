@@ -183,7 +183,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get subfolderPerBook =>
-      'Crea una sottocartella con il titolo del libro';
+      'Crea una cartella per ogni libro (Autore - Titolo)';
+
+  @override
+  String get subfolderPerBookSubtitle =>
+      'MP3, immagini e file JSON finiscono in questa cartella; il nome segue i campi Autore e Titolo';
 
   @override
   String get mp3Quality => 'Qualità MP3 (mono):';
@@ -231,6 +235,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String destination(String path) {
     return 'Destinazione: $path';
   }
+
+  @override
+  String get destinationTooltip =>
+      'Cartella in cui verranno scritti i file di questo libro';
 
   @override
   String startConversion(int count) {

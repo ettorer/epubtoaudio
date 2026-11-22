@@ -114,7 +114,8 @@
   "sectionOutput": "Uscita",
   "chooseFolder": "Scegli cartella",
   "outputFolderDialogTitle": "Cartella di destinazione",
-  "subfolderPerBook": "Crea una sottocartella con il titolo del libro",
+  "subfolderPerBook": "Crea una cartella per ogni libro (Autore - Titolo)",
+  "subfolderPerBookSubtitle": "MP3, immagini e file JSON finiscono in questa cartella; il nome segue i campi Autore e Titolo",
   "mp3Quality": "Qualità MP3 (mono):",
   "bitrateRecommended": "{kbps} kbps (consigliato)",
   "@bitrateRecommended": {
@@ -154,6 +155,7 @@
       }
     }
   },
+  "destinationTooltip": "Cartella in cui verranno scritti i file di questo libro",
   "startConversion": "{count, plural, =1{Avvia conversione (1 capitolo)} other{Avvia conversione ({count} capitoli)}}",
   "@startConversion": {
     "placeholders": {

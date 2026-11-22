@@ -10,7 +10,21 @@ class SettingsStore {
   SettingsStore._(this._prefs);
   final SharedPreferences _prefs;
 
-  static Future<SettingsStore> load() async => SettingsStore._(await SharedPreferences.getInstance());
+  static Future<SettingsStore> load() async {
+    final store = SettingsStore._(await SharedPreferences.getInstance());
+    await store._migrate();
+    return store;
+  }
+
+  /// One-time migrations of saved settings.
+  Future<void> _migrate() async {
+    // v2: one folder per book ("Author - Title") is the default; switch it back on once for users who had
+    // turned the old title-only subfolder off. They can still turn it off again afterwards.
+    if (!(_prefs.getBool('migrated_subfolder_v2') ?? false)) {
+      await _prefs.setBool('subfolder_per_book', true);
+      await _prefs.setBool('migrated_subfolder_v2', true);
+    }
+  }
 
   static String get defaultPython => PlatformPaths.defaultPython;
   static String get defaultPiperModelsDir => PlatformPaths.defaultPiperModelsDir;

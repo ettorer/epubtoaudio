@@ -419,6 +419,7 @@ class _HomeScreenState extends State<HomeScreen> {
               s.touch();
             },
             title: Text(l.subfolderPerBook),
+            subtitle: Text(l.subfolderPerBookSubtitle),
           ),
           Row(
             children: [
@@ -459,7 +460,23 @@ class _HomeScreenState extends State<HomeScreen> {
             title: Text(l.exportImagesTitle),
             subtitle: Text(l.exportImagesSubtitle),
           ),
-          if (s.metadata != null) Text(l.destination(s.bookOutputDir), style: Theme.of(context).textTheme.bodySmall),
+          if (s.metadata != null)
+            Tooltip(
+              message: l.destinationTooltip,
+              child: Row(
+                children: [
+                  Icon(Icons.folder_open, size: 18, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: SelectableText(
+                      l.destination(s.bookOutputDir),
+                      key: const Key('destinationPath'),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: s.metadata == null || voiceValue == null || s.selectedChapters.isEmpty ? null : _startConversion,

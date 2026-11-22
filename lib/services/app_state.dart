@@ -12,14 +12,26 @@ import 'ui_text.dart';
 import 'worker_process_client.dart';
 
 /// Same rules as worker/audio_encoder.py sanitize_filename (keeps accented letters).
-String sanitizeFileName(String s, {int maxLen = 120}) {
+String sanitizeFileName(String s, {int maxLen = 120, String fallback = 'Capitolo'}) {
   var out = s.replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   out = out.replaceAll(RegExp(r'^\.+|[. ]+$'), '');
   if (out.length > maxLen) out = out.substring(0, maxLen).replaceAll(RegExp(r'[. ]+$'), '');
-  if (out.isEmpty) return 'Capitolo';
+  if (out.isEmpty) return fallback;
   // Windows reserved device names (CON, NUL, COM1, ...) are not valid file/folder names.
   if (RegExp(r'^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$', caseSensitive: false).hasMatch(out)) return '_$out';
   return out;
+}
+
+/// Per-book folder name: "Author - Title", or just the title without an author, or the EPUB file name
+/// (without extension) when both are empty. Same sanitizing rules as the chapter files (Windows-safe).
+String bookFolderName({String author = '', String title = '', String? epubPath}) {
+  final a = sanitizeFileName(author, fallback: '');
+  final t = sanitizeFileName(title, fallback: '');
+  if (a.isNotEmpty && t.isNotEmpty) return sanitizeFileName('$a - $t', maxLen: 150);
+  if (t.isNotEmpty) return t;
+  final stem = epubPath == null ? '' : sanitizeFileName(p.basenameWithoutExtension(epubPath), fallback: '');
+  if (stem.isNotEmpty) return stem;
+  return a.isNotEmpty ? a : 'Audiolibro';
 }
 
 class AppState extends ChangeNotifier {
@@ -63,8 +75,11 @@ class AppState extends ChangeNotifier {
 
   String get bookOutputDir {
     final base = settings.outputDir;
-    if (!settings.subfolderPerBook || metadata == null || metadata!.title.trim().isEmpty) return base;
-    return p.join(base, sanitizeFileName(metadata!.title));
+    if (!settings.subfolderPerBook || (metadata == null && epubPath == null)) return base;
+    return p.join(
+      base,
+      bookFolderName(author: metadata?.author ?? '', title: metadata?.title ?? '', epubPath: epubPath),
+    );
   }
 
   void clearError() {

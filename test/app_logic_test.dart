@@ -20,6 +20,31 @@ void main() {
     expect(sanitizeFileName('CON'), '_CON');
   });
 
+  test('book folder: Author - Title, Windows-safe, with fallbacks', () {
+    expect(
+      bookFolderName(author: 'Daniel Kahneman', title: 'Pensieri lenti e veloci'),
+      'Daniel Kahneman - Pensieri lenti e veloci',
+    );
+    expect(
+      bookFolderName(author: 'Iain M. Banks', title: 'L\'arma finale: romanzo?'),
+      'Iain M. Banks - L\'arma finale romanzo',
+    );
+    expect(bookFolderName(author: '  ', title: 'Solo titolo.'), 'Solo titolo');
+    expect(bookFolderName(author: '', title: '', epubPath: '/x/Il mio libro (2021).epub'), 'Il mio libro (2021)');
+    expect(bookFolderName(author: 'A/B', title: '', epubPath: '/x/CON.epub'), '_CON');
+    expect(bookFolderName(title: 'nul'), '_nul');
+    expect(bookFolderName(author: 'Autore', title: '...'), isNot(endsWith('.')));
+  });
+
+  test('settings: per-book folder is migrated to on once, then the user choice sticks', () async {
+    SharedPreferences.setMockInitialValues({'subfolder_per_book': false});
+    var st = await SettingsStore.load();
+    expect(st.subfolderPerBook, isTrue);
+    st.subfolderPerBook = false;
+    st = await SettingsStore.load();
+    expect(st.subfolderPerBook, isFalse);
+  });
+
   group('AppState chapter editing', () {
     late AppState s;
     setUp(() async {
@@ -79,8 +104,13 @@ void main() {
 
     test('images follow their paragraphs through merge, split and undo; request carries them', () {
       s.epubPath = '/libri/x.epub';
-      s.chapters[1].images = [ChapterImage(1, {'href': 'OEBPS/f1.jpg', 'caption': 'Figura 1'})];
-      s.chapters[2].images = [ChapterImage(0, {'href': 'OEBPS/f2.jpg'}), ChapterImage(1, {'href': 'OEBPS/f3.jpg'})];
+      s.chapters[1].images = [
+        ChapterImage(1, {'href': 'OEBPS/f1.jpg', 'caption': 'Figura 1'}),
+      ];
+      s.chapters[2].images = [
+        ChapterImage(0, {'href': 'OEBPS/f2.jpg'}),
+        ChapterImage(1, {'href': 'OEBPS/f3.jpg'}),
+      ];
       s.mergeWithNext(1); // 'Uno' [p1 p2 p3] + 'Due' [q1]
       expect(s.chapters[1].images.map((i) => i.para), [1, 3, 4]);
       s.split(1, 2, 'Seconda');
@@ -101,11 +131,12 @@ void main() {
     });
 
     test('convert request numbers only selected chapters and uses book subfolder', () {
+      s.epubPath = '/libri/x.epub';
       final r = s.buildConvertRequest();
       final chs = r['chapters'] as List;
       expect(chs.map((c) => (c as Map)['index']), [1, 2]);
       expect(chs.map((c) => (c as Map)['title']), ['Uno', 'Due']);
-      expect(r['output_dir'], '/tmp/out/Il Libro prova');
+      expect(r['output_dir'], '/tmp/out/Autore - Il Libro prova');
       expect(r['bitrate'], '64k');
       expect((r['metadata'] as Map)['genre'], 'Audiobook');
     });

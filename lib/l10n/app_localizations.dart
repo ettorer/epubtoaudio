@@ -361,8 +361,14 @@ abstract class AppLocalizations {
   /// No description provided for @subfolderPerBook.
   ///
   /// In it, this message translates to:
-  /// **'Crea una sottocartella con il titolo del libro'**
+  /// **'Crea una cartella per ogni libro (Autore - Titolo)'**
   String get subfolderPerBook;
+
+  /// No description provided for @subfolderPerBookSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'MP3, immagini e file JSON finiscono in questa cartella; il nome segue i campi Autore e Titolo'**
+  String get subfolderPerBookSubtitle;
 
   /// No description provided for @mp3Quality.
   ///
@@ -423,6 +429,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Destinazione: {path}'**
   String destination(String path);
+
+  /// No description provided for @destinationTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Cartella in cui verranno scritti i file di questo libro'**
+  String get destinationTooltip;
 
   /// No description provided for @startConversion.
   ///

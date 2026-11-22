@@ -196,8 +196,17 @@ The Windows and macOS builds have **not** been built or tested yet. They were pr
 3. **Voce**: choose the engine (Kokoro / Piper), then a voice of that engine, then the speed. **Genera campione** synthesizes
    the start of the first selected chapter (or custom text) and plays it in the app.
 4. **Scegli copertina** (png/jpg/jpeg/webp) to override the EPUB cover; **Scegli cartella** for the output (remembered).
-   Optional subfolder per book, MP3 quality 64k (default) / 96k / 128k mono.
+   Each book gets its own folder inside it, **`Autore - Titolo`**, built from the (editable) Author and Title fields:
+   * the same sanitizing as the chapter files (no `/\\:*?"<>|`, no trailing dots or spaces, Windows reserved names
+     such as `CON` get a `_` prefix);
+   * just the title if there's no author, and the EPUB file name (without `.epub`) if both are empty.
+   The full destination path is shown above **Avvia conversione**. The option is on by default, and saved settings
+   from older versions are switched on once. Turn it off to write straight into the chosen folder.
+   MP3 quality 64k (default) / 96k / 128k mono.
 5. **Avvia conversione**: shows Capitolo X di N, block progress, overall %, elapsed time and estimated remaining time; **Annulla** stops cleanly.
+
+Resume works per book folder: the same Author and Title give the same folder, so finished chapters are skipped.
+If you edit Author or Title, the book goes to a new folder and is converted from scratch.
 
 Output: `NN - Titolo capitolo.mp3`, mono 24 kHz, ID3v2.3: title, artist (+album artist), album, track `n/N`,
 genre `Audiobook`, year, front cover (non-JPEG covers are converted to JPEG).
@@ -219,7 +228,7 @@ When **Esporta immagini e sincronizzazione (SYLT)** is on (the default), the EPU
 ### Output layout
 
 ```
-<output dir>/
+<output dir>/Autore - Titolo/
   01 - Titolo.mp3          ID3v2.3: title/artist/album/track/cover + SYLT + USLT
   01 - Titolo.json         sidecar (for a future web player)
   images/01-01.jpg         NN-ii.ext: NN = track number, ii = image number in that chapter

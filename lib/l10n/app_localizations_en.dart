@@ -182,7 +182,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputFolderDialogTitle => 'Destination folder';
 
   @override
-  String get subfolderPerBook => 'Create a subfolder named after the book';
+  String get subfolderPerBook => 'Create a folder per book (Author - Title)';
+
+  @override
+  String get subfolderPerBookSubtitle =>
+      'MP3s, images and JSON files go into this folder; its name follows the Author and Title fields';
 
   @override
   String get mp3Quality => 'MP3 quality (mono):';
@@ -230,6 +234,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String destination(String path) {
     return 'Destination: $path';
   }
+
+  @override
+  String get destinationTooltip =>
+      'Folder where this book\'s files will be written';
 
   @override
   String startConversion(int count) {
