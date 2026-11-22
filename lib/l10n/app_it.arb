@@ -1,0 +1,443 @@
+{
+  "@@locale": "it",
+  "appTitle": "EPUB → Audiolibro MP3",
+  "@appTitle": {
+    "description": "Window/app bar title"
+  },
+  "uiLanguage": "Lingua interfaccia",
+  "@uiLanguage": {
+    "description": "Tooltip of the UI language dropdown"
+  },
+  "tooltipWorkerLog": "Log del worker",
+  "tooltipSettings": "Impostazioni",
+  "actionCancel": "Annulla",
+  "actionClose": "Chiudi",
+  "actionLog": "Log",
+  "@actionLog": {
+    "description": "Snackbar action opening the worker log"
+  },
+  "sectionBook": "Libro",
+  "openEpub": "Apri EPUB…",
+  "openAnotherEpub": "Apri un altro EPUB…",
+  "pickEpubDialogTitle": "Scegli un EPUB",
+  "noCover": "Nessuna\ncopertina",
+  "chooseCover": "Scegli copertina",
+  "useEpubCover": "Usa copertina EPUB",
+  "fieldTitle": "Titolo (Album)",
+  "fieldAuthor": "Autore (Artista)",
+  "fieldYear": "Anno",
+  "fieldGenre": "Genere",
+  "bookLanguage": "Lingua del libro (dc:language): {value}",
+  "@bookLanguage": {
+    "description": "Language declared in the EPUB metadata",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bookLanguageMissing": "non indicata nell'EPUB",
+  "bookLanguageUndetermined": "{code} (non determinata)",
+  "@bookLanguageUndetermined": {
+    "description": "dc:language 'und' (ISO 639-2: undetermined)",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "languageName": "{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} other{sconosciuta}}",
+  "@languageName": {
+    "description": "Name of a language from its primary ISO 639-1 subtag",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionChapters": "Capitoli",
+  "chaptersSelectedOf": "{selected} di {total} selezionati",
+  "@chaptersSelectedOf": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "wordsCount": "{count, plural, =1{1 parola} other{{count} parole}}",
+  "@wordsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paragraphsCount": "{count, plural, =1{1 paragrafo} other{{count} paragrafi}}",
+  "@paragraphsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewChaptersButton": "Rivedi capitoli (rinomina, unisci, dividi, riordina)",
+  "sectionVoice": "Voce",
+  "voiceOfEngine": "Voce {engine}",
+  "@voiceOfEngine": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceFemale": "femminile",
+  "voiceMale": "maschile",
+  "reloadVoices": "Ricarica voci",
+  "speed": "Velocità",
+  "sampleTextLabel": "Testo del campione (facoltativo)",
+  "sampleTextHelper": "Vuoto = inizio del primo capitolo selezionato",
+  "generateSample": "Genera campione",
+  "stopPlayback": "Ferma",
+  "replaySample": "Riascolta",
+  "noPiperVoices": "Nessuna voce Piper italiana in {dir}",
+  "@noPiperVoices": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "noVoices": "Nessuna voce disponibile",
+  "sectionOutput": "Uscita",
+  "chooseFolder": "Scegli cartella",
+  "outputFolderDialogTitle": "Cartella di destinazione",
+  "subfolderPerBook": "Crea una sottocartella con il titolo del libro",
+  "mp3Quality": "Qualità MP3 (mono):",
+  "bitrateRecommended": "{kbps} kbps (consigliato)",
+  "@bitrateRecommended": {
+    "placeholders": {
+      "kbps": {
+        "type": "int"
+      }
+    }
+  },
+  "bitrate": "{kbps} kbps",
+  "@bitrate": {
+    "placeholders": {
+      "kbps": {
+        "type": "int"
+      }
+    }
+  },
+  "overwriteTitle": "Rigenera i capitoli già presenti",
+  "overwriteSubtitle": "Se disattivato, gli MP3 già completati vengono saltati (ripresa conversione)",
+  "destination": "Destinazione: {path}",
+  "@destination": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "startConversion": "{count, plural, =1{Avvia conversione (1 capitolo)} other{Avvia conversione ({count} capitoli)}}",
+  "@startConversion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noChapterSelected": "Nessun capitolo selezionato",
+  "errorOpenEpub": "Errore apertura EPUB: {details}",
+  "@errorOpenEpub": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNoText": "Nessun testo trovato nell'EPUB",
+  "errorSample": "Errore campione: {details}",
+  "@errorSample": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Impostazioni",
+  "pythonLabel": "Interprete Python (venv con kokoro / piper-tts)",
+  "defaultValue": "Predefinito: {value}",
+  "@defaultValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "workerScriptLabel": "Script del worker (vuoto = automatico)",
+  "automaticValue": "Automatico: {value}",
+  "@automaticValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "piperDirLabel": "Cartella modelli Piper (*.onnx + *.onnx.json)",
+  "piperDirDialogTitle": "Cartella modelli Piper",
+  "saveAndRestartWorker": "Salva e riavvia worker",
+  "workerLogTitle": "Log del worker",
+  "reviewTitle": "Capitoli ({selected}/{total} selezionati)",
+  "@reviewTitle": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAll": "Tutti",
+  "selectNone": "Nessuno",
+  "previewText": "Anteprima testo",
+  "split": "Dividi",
+  "mergeWithNext": "Unisci con il successivo",
+  "done": "Fatto",
+  "onlyOneParagraph": "Il capitolo ha un solo paragrafo",
+  "splitDialogTitle": "Dividi \"{title}\"",
+  "@splitDialogTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "splitInstruction": "Tocca il paragrafo con cui deve iniziare il nuovo capitolo.",
+  "newChapterTitle": "Titolo del nuovo capitolo",
+  "flagNonNarrativeTitle": "titolo non narrativo",
+  "@flagNonNarrativeTitle": {
+    "description": "Chapter flag"
+  },
+  "flagEpubType": "marcato come front/back matter",
+  "@flagEpubType": {
+    "description": "Chapter flag"
+  },
+  "flagFileName": "nome file",
+  "@flagFileName": {
+    "description": "Chapter flag"
+  },
+  "flagNonLinear": "fuori sequenza",
+  "@flagNonLinear": {
+    "description": "Chapter flag"
+  },
+  "flagVeryShort": "molto breve",
+  "@flagVeryShort": {
+    "description": "Chapter flag"
+  },
+  "progressTitle": "Conversione",
+  "statusStarting": "Avvio (caricamento modello)…",
+  "statusChapterOf": "Capitolo {current} di {total}",
+  "@statusChapterOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "statusCancelling": "Annullamento in corso…",
+  "statusDone": "Completato!",
+  "statusCancelled": "Conversione annullata",
+  "statusError": "Errore",
+  "encodingMp3": "Codifica MP3…",
+  "blockOf": "Blocco {current} / {total}",
+  "@blockOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "overallPercent": "Totale: {percent}%",
+  "@overallPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "elapsedTime": "Tempo trascorso: {time}",
+  "@elapsedTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingTime": "Tempo stimato rimanente: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "folderPath": "Cartella: {path}",
+  "@folderPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "filesHeader": "File",
+  "fileCreated": "creato: {name}",
+  "@fileCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSkipped": "già presente: {name}",
+  "@fileSkipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "openFolder": "Apri cartella",
+  "errWorkerScriptMissing": "Script del worker non trovato: {path} (controlla le Impostazioni)",
+  "@errWorkerScriptMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "errPythonMissing": "Interprete Python non trovato: {path} (controlla le Impostazioni)",
+  "@errPythonMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "errWorkerStartFailed": "Impossibile avviare il worker: {details}",
+  "@errWorkerStartFailed": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errWorkerExitedAtStart": "Il worker si è chiuso all'avvio (codice {code}). Ultime righe:\n{log}",
+  "@errWorkerExitedAtStart": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "log": {
+        "type": "String"
+      }
+    }
+  },
+  "errWorkerTimeout": "Timeout in attesa del worker",
+  "errWorkerCrashed": "Il worker è terminato inaspettatamente (codice {code})",
+  "@errWorkerCrashed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoResponse": "Nessuna risposta dal worker",
+  "errCancelled": "Annullato",
+  "errKokoroSetup": "Kokoro non disponibile: verifica che il venv contenga 'kokoro' e che i pesi hexgrad/Kokoro-82M siano in ~/.cache/huggingface/hub. Dettaglio: {details}",
+  "@errKokoroSetup": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errKokoroVoice": "Voce Kokoro '{voice}' non trovata nella cache locale. Dettaglio: {details}",
+  "@errKokoroVoice": {
+    "placeholders": {
+      "voice": {
+        "type": "String"
+      },
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errPiperModel": "Modello Piper '{voice}' non trovato in {dir}. Scarica {voice}.onnx e {voice}.onnx.json da huggingface.co/rhasspy/piper-voices.",
+  "@errPiperModel": {
+    "placeholders": {
+      "voice": {
+        "type": "String"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "errPiperNotInstalled": "piper-tts non è installato nel venv Python (pip install piper-tts).",
+  "errFfmpegMissing": "ffmpeg non trovato. Installa con: sudo apt install ffmpeg",
+  "errFfmpegFailed": "Codifica ffmpeg non riuscita (codice {code}): {details}",
+  "@errFfmpegFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errEpubInvalid": "EPUB non valido o danneggiato: {details}",
+  "@errEpubInvalid": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errFileNotFound": "File non trovato: {path}",
+  "@errFileNotFound": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnknownEngine": "Motore sconosciuto: {engine}",
+  "@errUnknownEngine": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "errSampleRate": "Frequenza di campionamento incoerente tra i blocchi audio",
+  "errInternal": "Errore del worker: {details}",
+  "@errInternal": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  }
+}
