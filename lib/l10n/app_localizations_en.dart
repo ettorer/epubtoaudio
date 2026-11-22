@@ -205,6 +205,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, MP3s that are already complete are skipped (resume)';
 
   @override
+  String get exportImagesTitle => 'Export images and sync (SYLT)';
+
+  @override
+  String get exportImagesSubtitle =>
+      'The book\'s images go to images/; each MP3 gets SYLT and USLT (LRC) tags with the time each image appears, plus a JSON file';
+
+  @override
+  String imagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images',
+      one: '1 image',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get imagesTooltip =>
+      'Images in this chapter (exported with SYLT tags when the option is on)';
+
+  @override
   String destination(String path) {
     return 'Destination: $path';
   }

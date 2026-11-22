@@ -85,9 +85,11 @@ def build_ffmpeg_cmd(wav: Path, out_tmp: Path, *, title: str, artist: str, album
     return cmd
 
 
-def encode_chapter(wav: Path, final_mp3: Path, cancel: threading.Event | None = None, **tags) -> None:
+def encode_chapter(wav: Path, final_mp3: Path, cancel: threading.Event | None = None, post_process=None,
+                   **tags) -> None:
     """Encode to a temp file next to the target, then atomically rename.
-    A final .mp3 therefore exists only if it is complete."""
+    A final .mp3 therefore exists only if it is complete. [post_process] (e.g. writing SYLT tags) runs on
+    the temp file before the rename."""
     final_mp3 = Path(final_mp3)
     tmp = final_mp3.with_name(f".{final_mp3.name}.part")
     cmd = build_ffmpeg_cmd(Path(wav), tmp, **tags)
@@ -109,6 +111,8 @@ def encode_chapter(wav: Path, final_mp3: Path, cancel: threading.Event | None = 
             details = err.decode(errors="replace")[-800:]
             raise WorkerError("ffmpeg_failed", f"ffmpeg failed ({proc.returncode}): {details}",
                               code=proc.returncode, details=details)
+        if post_process is not None:
+            post_process(tmp)
         os.replace(tmp, final_mp3)
     finally:
         if tmp.exists():

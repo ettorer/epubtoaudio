@@ -60,7 +60,8 @@ import numpy as np  # noqa: E402
 import soundfile as sf  # noqa: E402
 
 from audio_encoder import EncodeCancelled, chapter_filename, encode_chapter  # noqa: E402
-from epub_parser import inspect_epub  # noqa: E402
+from epub_parser import EpubBook, inspect_epub  # noqa: E402
+import image_sync  # noqa: E402
 from errors import WorkerError  # noqa: E402
 from tts.registry import EngineRegistry  # noqa: E402
 
@@ -117,19 +118,41 @@ def split_text(paragraph: str, max_len: int = MAX_CHUNK) -> list[str]:
 
 def plan_chunks(title: str, paragraphs: list[str]) -> list[tuple[str, float]]:
     """List of (text, pause_after_seconds). Title is spoken first unless the text already starts with it."""
-    out: list[tuple[str, float]] = []
-    paras = [p for p in paragraphs if p and p.strip()]
+    return [(t, pause) for t, pause, _ in plan_chunks_indexed(title, paragraphs)]
+
+
+def plan_chunks_indexed(title: str, paragraphs: list[str]) -> list[tuple[str, float, int]]:
+    """Like plan_chunks, plus the index of the source paragraph of each chunk (-1 = spoken title).
+    A chunk never spans two paragraphs, so paragraph starts are exact chunk boundaries."""
+    out: list[tuple[str, float, int]] = []
+    paras = [(i, p) for i, p in enumerate(paragraphs) if p and p.strip()]
     def norm(x: str) -> str:
         return re.sub(r"\W+", "", x.lower())
 
-    tn, fn = norm(title or ""), norm(paras[0]) if paras else ""
+    tn, fn = norm(title or ""), norm(paras[0][1]) if paras else ""
     already_spoken = bool(tn and fn and (tn.startswith(fn) or fn.startswith(tn)))
     if tn and not already_spoken:
-        out.append((title.rstrip(".") + ".", TITLE_PAUSE))
-    for p in paras:
+        out.append((title.rstrip(".") + ".", TITLE_PAUSE, -1))
+    for i, p in paras:
         parts = split_text(p)
         for j, c in enumerate(parts):
-            out.append((c, PARAGRAPH_PAUSE if j == len(parts) - 1 else 0.12))
+            out.append((c, PARAGRAPH_PAUSE if j == len(parts) - 1 else 0.12, i))
+    return out
+
+
+def image_times_ms(plan: list[tuple[str, float, int]], chunk_samples: list[int], sr: int,
+                   paras: list[int]) -> list[int]:
+    """Exact start time (ms) of each paragraph index in [paras] = samples written before its first chunk
+    (speech + pauses). [chunk_samples][k] = samples of chunk k including its pause. An index past the
+    last chunk maps to the end of the audio."""
+    starts: list[tuple[int, int]] = []  # (paragraph index, samples before chunk)
+    acc = 0
+    for (_, _, pi), n in zip(plan, chunk_samples):
+        starts.append((pi, acc))
+        acc += n
+    out = []
+    for p in paras:
+        out.append(round(next((s for pi, s in starts if pi >= p), acc) * 1000 / sr))
     return out
 
 
@@ -181,7 +204,12 @@ class Worker:
         bitrate = req.get("bitrate", "64k")
         overwrite = bool(req.get("overwrite", False))
         eng.warm_up(voice)
-        plans = [plan_chunks(c["title"], c.get("paragraphs") or [c.get("text", "")]) for c in chapters]
+        plans = [plan_chunks_indexed(c["title"], c.get("paragraphs") or [c.get("text", "")]) for c in chapters]
+        export_images = bool(req.get("export_images", True))
+        book = None
+        if export_images and req.get("epub") and any(c.get("images") for c in chapters):
+            book = EpubBook(req["epub"])
+        lang = image_sync.id3_lang(md.get("language"))
         total_chunks = sum(len(p) for p in plans) or 1
         t_start = time.time()
         done_chunks = 0
@@ -196,7 +224,12 @@ class Worker:
             for n, (ch, plan) in enumerate(zip(chapters, plans), start=1):
                 track = int(ch.get("index", n))
                 final = out_dir / chapter_filename(track, ch["title"])
-                if final.exists() and final.stat().st_size > 0 and not overwrite:
+                images = (ch.get("images") or []) if book is not None else []
+                sidecar = final.with_suffix(".json")
+                # resume: a finished MP3 is skipped only if its image sidecar exists too (timestamps
+                # come from the synthesis, so a missing sidecar means the chapter must be redone)
+                if final.exists() and final.stat().st_size > 0 and not overwrite and \
+                        (not images or sidecar.exists()):
                     done_chunks += len(plan)
                     skipped.append(str(final))
                     progress(stage="skipped", chapter=n, chapter_title=ch["title"], chunk=len(plan),
@@ -205,8 +238,9 @@ class Worker:
                 wav = tmpdir / f"ch{n:03d}.wav"
                 sr_ref = None
                 writer = None
+                chunk_samples: list[int] = []
                 try:
-                    for k, (text, pause) in enumerate(plan, start=1):
+                    for k, (text, pause, _pi) in enumerate(plan, start=1):
                         if cancel.is_set():
                             raise Cancelled()
                         progress(stage="synth", chapter=n, chapter_title=ch["title"], chunk=k, chunks=len(plan))
@@ -218,6 +252,7 @@ class Worker:
                             raise WorkerError("sample_rate_mismatch", "Inconsistent sample rate between chunks")
                         writer.write(audio)
                         writer.write(np.zeros(int(sr * pause), dtype=np.float32))
+                        chunk_samples.append(len(audio) + int(sr * pause))
                         done_chunks += 1
                 finally:
                     if writer is not None:
@@ -225,11 +260,18 @@ class Worker:
                 if cancel.is_set():
                     raise Cancelled()
                 progress(stage="encode", chapter=n, chapter_title=ch["title"], chunk=len(plan), chunks=len(plan))
-                encode_chapter(wav, final, cancel, title=ch["title"], artist=md.get("author", ""),
+                post, sidecar_doc = None, None
+                if images and sr_ref:
+                    sidecar_doc, entries = self._export_images(book, images, plan, chunk_samples, sr_ref,
+                                                               out_dir, track, ch["title"], final.name)
+                    post = lambda tmp, e=entries: image_sync.write_sync_tags(tmp, e, lang)  # noqa: E731
+                encode_chapter(wav, final, cancel, post_process=post, title=ch["title"], artist=md.get("author", ""),
                                album=md.get("title", ""), track=track, total=int(req.get("track_total", total)),
                                year=str(md.get("year", "") or ""), genre=md.get("genre") or "Audiobook",
                                cover=cover, bitrate=bitrate)
                 wav.unlink(missing_ok=True)
+                if sidecar_doc is not None:
+                    image_sync.write_sidecar(sidecar, sidecar_doc)  # after the MP3: resume marker
                 produced.append(str(final))
                 progress(stage="chapter_done", chapter=n, chapter_title=ch["title"], chunk=len(plan),
                          chunks=len(plan), file=str(final))
@@ -241,6 +283,26 @@ class Worker:
                 part.unlink(missing_ok=True)
         return {"produced": produced, "skipped": skipped, "elapsed": round(time.time() - t_start, 1),
                 "output_dir": str(out_dir)}
+
+    @staticmethod
+    def _export_images(book, images, plan, chunk_samples, sr, out_dir, track, title, mp3_name):
+        """Export the chapter's images to images/NN-ii.ext and compute their timestamps.
+        Returns (sidecar document, [(relative file, ms)])."""
+        times = image_times_ms(plan, chunk_samples, sr, [int(im.get("para", 0)) for im in images])
+        entries, items = [], []
+        for i, (im, ms) in enumerate(zip(images, times), start=1):
+            stem = out_dir / image_sync.IMAGES_DIR / f"{track:02d}-{i:02d}"
+            path, converted = image_sync.export_image(book.read(im["href"]), stem, im["href"])
+            rel = f"{image_sync.IMAGES_DIR}/{path.name}"
+            entries.append((rel, ms))
+            items.append({"file": rel, "time_ms": ms, "time": image_sync.lrc_time(ms).strip("[]"),
+                          "paragraph": int(im.get("para", 0)), "caption": im.get("caption", ""),
+                          "alt": im.get("alt", ""), "decorative": bool(im.get("decorative")),
+                          "width": im.get("width") or None, "height": im.get("height") or None,
+                          "source": im["href"], "converted": converted})
+        doc = {"chapter": track, "title": title, "mp3": mp3_name,
+               "duration_ms": round(sum(chunk_samples) * 1000 / sr), "images": items}
+        return doc, entries
 
     # --- plumbing
     def run_job(self, req: dict) -> None:

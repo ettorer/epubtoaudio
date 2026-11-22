@@ -14,6 +14,7 @@ worker/                   Python worker (bundled as Flutter assets)
   main.py                 persistent JSON-lines server: ping, list_voices, inspect, sample, convert, cancel, shutdown
   epub_parser.py          OPF/spine/nav/ncx parsing, cleaning, multi-signal chapter detection
   audio_encoder.py        ffmpeg WAV→MP3 (mono, 24 kHz), ID3v2.3 tags, cover, atomic rename
+  image_sync.py           image export, SYLT/USLT sync tags (mutagen), JSON sidecar
   tts/base.py             TtsEngineProvider abstraction (list_voices, synthesize_to_wav)
   tts/kokoro_tts.py       Kokoro engine (HF cache, offline)
   tts/piper_tts.py        Piper engine (local .onnx models)
@@ -59,14 +60,14 @@ python3.12 -m venv ~/kokoro-worker/.venv
 ~/kokoro-worker/.venv/bin/pip install --upgrade pip
 # optional but recommended: CPU-only torch (avoids ~2 GB of CUDA libraries)
 ~/kokoro-worker/.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
-~/kokoro-worker/.venv/bin/pip install kokoro soundfile piper-tts beautifulsoup4 lxml
+~/kokoro-worker/.venv/bin/pip install kokoro soundfile piper-tts beautifulsoup4 lxml mutagen
 ```
 
 **Windows (PowerShell)**: install Python 3.12 x64 from python.org (or `winget install Python.Python.3.12`), then:
 ```powershell
 py -3.12 -m venv $env:USERPROFILE\kokoro-worker\.venv
 & $env:USERPROFILE\kokoro-worker\.venv\Scripts\python.exe -m pip install --upgrade pip
-& $env:USERPROFILE\kokoro-worker\.venv\Scripts\python.exe -m pip install kokoro soundfile piper-tts beautifulsoup4 lxml
+& $env:USERPROFILE\kokoro-worker\.venv\Scripts\python.exe -m pip install kokoro soundfile piper-tts beautifulsoup4 lxml mutagen
 ```
 (The torch wheel on PyPI for Windows is already CPU-only, so the extra index isn't needed.)
 
@@ -75,7 +76,7 @@ py -3.12 -m venv $env:USERPROFILE\kokoro-worker\.venv
 brew install python@3.12
 python3.12 -m venv ~/kokoro-worker/.venv
 ~/kokoro-worker/.venv/bin/pip install --upgrade pip
-~/kokoro-worker/.venv/bin/pip install kokoro soundfile piper-tts beautifulsoup4 lxml
+~/kokoro-worker/.venv/bin/pip install kokoro soundfile piper-tts beautifulsoup4 lxml mutagen
 ```
 
 ### 2. espeak-ng (optional) and ffmpeg (required)
@@ -205,6 +206,80 @@ genre `Audiobook`, year, front cover (non-JPEG covers are converted to JPEG).
 conversion skips chapters whose MP3 already exists (unless *Rigenera i capitoli già presenti* is checked). Cancelling
 removes temporary WAV/part files.
 
+## Images and SYLT sync (for image-aware players)
+
+When **Esporta immagini e sincronizzazione (SYLT)** is on (the default), the EPUB's images are exported. Each chapter MP3 that contains images then records the moment each one appears. Chapters without images get no image files, no JSON and no sync tags.
+
+### What is exported
+
+* All images except the cover.
+* Logos, ornaments, stray cover copies and tiny images (both sides under 64 px) are still exported, but get `"decorative": true` in the JSON. An image with a caption is never treated as decorative.
+* In the chapter review, an 🖼 badge shows how many images each chapter has; hover over it to see the captions.
+
+### Output layout
+
+```
+<output dir>/
+  01 - Titolo.mp3          ID3v2.3: title/artist/album/track/cover + SYLT + USLT
+  01 - Titolo.json         sidecar (for a future web player)
+  images/01-01.jpg         NN-ii.ext: NN = track number, ii = image number in that chapter
+  images/01-02.png
+```
+
+### Image files
+
+* JPEG, PNG and GIF are copied byte for byte, so the original quality is kept.
+* SVG and WEBP (and any other format) are converted to PNG with ffmpeg; SVG goes through ffmpeg's librsvg decoder. If the conversion fails, the original file is kept and the JSON says `"converted": false`.
+
+### Timestamps
+
+A chunk of synthesized text never spans two paragraphs, so each image's time is exact. It is the audio length, in samples, of every chunk and pause before the paragraph the image precedes, converted to milliseconds.
+
+* In practice the image appears at the start of the paragraph that follows it. That paragraph is usually its caption ("Figura 1.1. …"), which the voice reads aloud.
+* An image at the end of a chapter gets the chapter's total duration.
+* MP3 encoder delay (about 50 ms) is ignored.
+
+### ID3 tags written with mutagen
+
+SYLT is the primary tag:
+
+| Field | Value |
+|---|---|
+| ID3 version | v2.3 (same as the other tags) |
+| Text encoding | 1 = UTF-16 with BOM (UTF-8 is not allowed in v2.3) |
+| Language | ISO-639-2 code from the book's `dc:language` (`ita`, `eng`, `fra`…); `ita` if missing or `und` |
+| Timestamp format | 2 = milliseconds |
+| Content type | 1 = lyrics |
+| Content descriptor | `images` |
+| Entries | one per image, in order: text = relative path `images/NN-ii.ext`, time = ms from the start of the track |
+
+**USLT** is the fallback, for players that only read (LRC-style synced) lyrics from USLT. It uses the same language, an empty descriptor and UTF-16, and holds one LRC line per image:
+
+```
+[00:09.82]images/01-01.jpg
+[14:32.52]images/01-02.jpg
+[17:00.91]images/01-03.jpg
+```
+
+Minutes go past 59 in long chapters (e.g. `[75:05.00]`).
+
+**Reading the tags in a player:** resolve the paths against the MP3's folder. On Android, read SYLT through any ID3 library (e.g. jaudiotagger: `ID3v23Frame "SYLT"`, or `mutagen` on the desktop), or parse the USLT LRC lines.
+
+### JSON sidecar (`NN - Titolo.json`)
+
+```json
+{"chapter": 1, "title": "…", "mp3": "01 - ….mp3", "duration_ms": 1454750,
+ "images": [{"file": "images/01-01.jpg", "time_ms": 9820, "time": "00:09.82", "paragraph": 5,
+             "caption": "Figura 1.1. …", "alt": "Images", "decorative": false, "width": 132, "height": 195,
+             "source": "OEBPS/Images/00002.jpeg", "converted": false}]}
+```
+
+### Resume
+
+* A finished MP3 is skipped only when its JSON sidecar also exists. The JSON is written last, after the MP3's atomic rename.
+* If the JSON is missing (an interrupted run, or images were turned on later), the chapter is synthesized again, because the timestamps come from the synthesis.
+* With the option off, image files are ignored and nothing image-related is written.
+
 ## Localization (UI language)
 
 * Standard Flutter `gen-l10n` (`flutter_localizations` + `intl`), configured in `l10n.yaml`, with `generate: true` in pubspec.
@@ -245,7 +320,9 @@ cd .. && flutter analyze && flutter test
 ## Worker protocol (JSON lines)
 
 Request: `{"id": "7", "cmd": "convert", "engine": "kokoro", "voice": "if_sara", "speed": 1.0, "output_dir": "...",
-"bitrate": "64k", "overwrite": false, "cover": "/path.jpg", "metadata": {...}, "chapters": [{"index": 1, "title": "...", "paragraphs": [...]}]}`
+"bitrate": "64k", "overwrite": false, "cover": "/path.jpg", "epub": "/book.epub", "export_images": true, "metadata": {..., "language": "it"},
+"chapters": [{"index": 1, "title": "...", "paragraphs": [...], "images": [{"para": 5, "href": "OEBPS/Images/x.jpg", "caption": "...", ...}]}]}`
+(`inspect` returns the same `images` list per chapter; `para` = index of the paragraph the image precedes.)
 Events: `{"id": "7", "event": "progress", "stage": "synth|encode|chapter_done|skipped", "chapter": 3, "total_chapters": 14,
 "chunk": 12, "chunks": 45, "overall": 0.21, "elapsed": 812.3}`, then `result` | `error` (`kind: setup|error`, `code`, `params`, `message`) | `cancelled`.
 Cancel: `{"id": "8", "cmd": "cancel", "target": "7"}`. Library output is redirected to stderr, so stdout carries only protocol lines.

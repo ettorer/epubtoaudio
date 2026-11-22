@@ -269,6 +269,7 @@ class AppState extends ChangeNotifier {
     if (index < 0 || index >= chapters.length - 1) return;
     _snapshot(ChapterEdit.merge);
     final a = chapters[index], b = chapters.removeAt(index + 1);
+    a.images = [...a.images, ...b.images.map((im) => im.shifted(a.paragraphs.length))];
     a.paragraphs = [...a.paragraphs, ...b.paragraphs];
     a.selected = a.selected || b.selected;
     a.flags = [];
@@ -285,7 +286,16 @@ class AppState extends ChangeNotifier {
       paragraphs: c.paragraphs.sublist(paragraphIndex),
       selected: c.selected,
       source: c.source,
+      // an image just before the split point stays at the end of the first part
+      images: [
+        for (final im in c.images)
+          if (im.para > paragraphIndex) im.shifted(-paragraphIndex),
+      ],
     );
+    c.images = [
+      for (final im in c.images)
+        if (im.para <= paragraphIndex) im,
+    ];
     c.paragraphs = c.paragraphs.sublist(0, paragraphIndex);
     chapters.insert(index + 1, tail);
     notifyListeners();
@@ -311,11 +321,18 @@ class AppState extends ChangeNotifier {
       'output_dir': bookOutputDir,
       'bitrate': settings.bitrate,
       'overwrite': settings.overwrite,
+      'epub': epubPath,
+      'export_images': settings.exportImages,
       'cover': metadata?.effectiveCover,
       'metadata': metadata?.toWorkerJson() ?? {},
       'chapters': [
         for (var i = 0; i < sel.length; i++)
-          {'index': i + 1, 'title': sel[i].title.trim(), 'paragraphs': sel[i].paragraphs},
+          {
+            'index': i + 1,
+            'title': sel[i].title.trim(),
+            'paragraphs': sel[i].paragraphs,
+            if (settings.exportImages) 'images': [for (final im in sel[i].images) im.toJson()],
+          },
       ],
     };
   }

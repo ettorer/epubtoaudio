@@ -77,6 +77,29 @@ void main() {
       expect(s.canUndo, isFalse);
     });
 
+    test('images follow their paragraphs through merge, split and undo; request carries them', () {
+      s.epubPath = '/libri/x.epub';
+      s.chapters[1].images = [ChapterImage(1, {'href': 'OEBPS/f1.jpg', 'caption': 'Figura 1'})];
+      s.chapters[2].images = [ChapterImage(0, {'href': 'OEBPS/f2.jpg'}), ChapterImage(1, {'href': 'OEBPS/f3.jpg'})];
+      s.mergeWithNext(1); // 'Uno' [p1 p2 p3] + 'Due' [q1]
+      expect(s.chapters[1].images.map((i) => i.para), [1, 3, 4]);
+      s.split(1, 2, 'Seconda');
+      expect(s.chapters[1].images.map((i) => i.para), [1]);
+      expect(s.chapters[2].images.map((i) => i.para), [1, 2]);
+      s.undo();
+      s.undo();
+      expect(s.chapters[1].images.map((i) => i.para), [1]);
+      expect(s.chapters[2].images.map((i) => i.data['href']), ['OEBPS/f2.jpg', 'OEBPS/f3.jpg']);
+      final r = s.buildConvertRequest();
+      expect(r['epub'], '/libri/x.epub');
+      expect(r['export_images'], isTrue);
+      final first = (r['chapters'] as List).first as Map;
+      expect(first['images'], [
+        {'href': 'OEBPS/f1.jpg', 'caption': 'Figura 1', 'para': 1},
+      ]);
+      expect((r['metadata'] as Map).containsKey('language'), isTrue);
+    });
+
     test('convert request numbers only selected chapters and uses book subfolder', () {
       final r = s.buildConvertRequest();
       final chs = r['chapters'] as List;

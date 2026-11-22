@@ -394,6 +394,30 @@ abstract class AppLocalizations {
   /// **'Se disattivato, gli MP3 già completati vengono saltati (ripresa conversione)'**
   String get overwriteSubtitle;
 
+  /// No description provided for @exportImagesTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta immagini e sincronizzazione (SYLT)'**
+  String get exportImagesTitle;
+
+  /// No description provided for @exportImagesSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Le immagini del libro vanno in images/; ogni MP3 riceve i tag SYLT e USLT (LRC) con il momento in cui compare ciascuna immagine, più un file JSON'**
+  String get exportImagesSubtitle;
+
+  /// Chapter review: images in the chapter
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 immagine} other{{count} immagini}}'**
+  String imagesCount(int count);
+
+  /// No description provided for @imagesTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Immagini nel capitolo (esportate con i tag SYLT se l\'opzione è attiva)'**
+  String get imagesTooltip;
+
   /// No description provided for @destination.
   ///
   /// In it, this message translates to:

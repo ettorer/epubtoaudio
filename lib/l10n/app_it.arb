@@ -134,6 +134,18 @@
   },
   "overwriteTitle": "Rigenera i capitoli già presenti",
   "overwriteSubtitle": "Se disattivato, gli MP3 già completati vengono saltati (ripresa conversione)",
+  "exportImagesTitle": "Esporta immagini e sincronizzazione (SYLT)",
+  "exportImagesSubtitle": "Le immagini del libro vanno in images/; ogni MP3 riceve i tag SYLT e USLT (LRC) con il momento in cui compare ciascuna immagine, più un file JSON",
+  "imagesCount": "{count, plural, =1{1 immagine} other{{count} immagini}}",
+  "@imagesCount": {
+    "description": "Chapter review: images in the chapter",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "imagesTooltip": "Immagini nel capitolo (esportate con i tag SYLT se l'opzione è attiva)",
   "destination": "Destinazione: {path}",
   "@destination": {
     "placeholders": {

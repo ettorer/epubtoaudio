@@ -37,5 +37,6 @@ class BookMetadata {
         'author': author,
         'year': year,
         'genre': genre.isEmpty ? 'Audiobook' : genre,
+        'language': language,
       };
 }

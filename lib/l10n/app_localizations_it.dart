@@ -206,6 +206,28 @@ class AppLocalizationsIt extends AppLocalizations {
       'Se disattivato, gli MP3 già completati vengono saltati (ripresa conversione)';
 
   @override
+  String get exportImagesTitle => 'Esporta immagini e sincronizzazione (SYLT)';
+
+  @override
+  String get exportImagesSubtitle =>
+      'Le immagini del libro vanno in images/; ogni MP3 riceve i tag SYLT e USLT (LRC) con il momento in cui compare ciascuna immagine, più un file JSON';
+
+  @override
+  String imagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini',
+      one: '1 immagine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get imagesTooltip =>
+      'Immagini nel capitolo (esportate con i tag SYLT se l\'opzione è attiva)';
+
+  @override
   String destination(String path) {
     return 'Destinazione: $path';
   }

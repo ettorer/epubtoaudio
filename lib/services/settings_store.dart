@@ -61,6 +61,10 @@ class SettingsStore {
   bool get overwrite => _prefs.getBool('overwrite') ?? false;
   set overwrite(bool v) => _prefs.setBool('overwrite', v);
 
+  /// Export chapter images + SYLT/USLT sync tags + JSON sidecar (default on).
+  bool get exportImages => _prefs.getBool('export_images') ?? true;
+  set exportImages(bool v) => _prefs.setBool('export_images', v);
+
   /// UI language: 'it' (default) or 'en'.
   String get uiLanguage => _str('ui_language', 'it');
   set uiLanguage(String v) => _prefs.setString('ui_language', v);

@@ -25,7 +25,7 @@ def xhtml(body: str, title: str = "t", body_attrs: str = "") -> str:
 
 def build_epub(path: Path, docs: list[tuple[str, str]], *, title="Libro di prova", author="Autore Test",
                nav: list | None = None, ncx: list | None = None, cover: bool = True, epub3: bool = True,
-               nonlinear: set | None = None) -> Path:
+               nonlinear: set | None = None, extra: dict | None = None) -> Path:
     """docs: list of (href, xhtml). nav/ncx: list of (title, target, [children])."""
     nonlinear = nonlinear or set()
     manifest, spine = [], []
@@ -36,6 +36,10 @@ def build_epub(path: Path, docs: list[tuple[str, str]], *, title="Libro di prova
     if cover:
         prop = ' properties="cover-image"' if epub3 else ""
         manifest.append(f'<item id="cover-img" href="images/cover.jpg" media-type="image/jpeg"{prop}/>')
+    types = {".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".gif": "image/gif"}
+    for k, name in enumerate(extra or {}):
+        mt = types.get(Path(name).suffix, "application/octet-stream")
+        manifest.append(f'<item id="x{k}" href="{name}" media-type="{mt}"/>')
     navdoc = None
     if nav is not None:
         def lis(items):
@@ -83,6 +87,8 @@ def build_epub(path: Path, docs: list[tuple[str, str]], *, title="Libro di prova
         z.writestr("OEBPS/content.opf", opf)
         for href, content in docs:
             z.writestr(f"OEBPS/{href}", content)
+        for name, data in (extra or {}).items():
+            z.writestr(f"OEBPS/{name}", data)
         if navdoc:
             z.writestr("OEBPS/nav.xhtml", navdoc)
         if ncxdoc:
@@ -245,3 +251,42 @@ def epub_html_index_beats_per_file_ncx(path: Path) -> Path:
 
 ALL["epub_granular_toc_with_html_index"] = epub_granular_toc_with_html_index
 ALL["epub_html_index_beats_per_file_ncx"] = epub_html_index_beats_per_file_ncx
+
+
+def tiny_png(w: int = 200, h: int = 120) -> bytes:
+    import struct
+    import zlib
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    raw = b"".join(b"\x00" + b"\x80\x40\x20" * w for _ in range(h))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+TINY_SVG = (b'<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">'
+            b'<rect width="120" height="80" fill="#3366cc"/></svg>')
+
+
+def epub_with_images(path: Path) -> Path:
+    """Cover (excluded) + figures in chapters 1 and 2, none in chapter 3:
+    ch1: JPEG figure with <figcaption> after paragraph 2, SVG at the very end; ch2: PNG + caption paragraph
+    right after the heading; also a logo in the colophon."""
+    docs = [("cover.xhtml", xhtml('<div><img src="images/cover.jpg" alt="cover"/></div>', "Copertina")),
+            ("c1.xhtml", xhtml(f"<h1>Capitolo 1</h1><p>{para(2)}</p><p>{para(3)}</p>"
+                               '<figure><img src="images/fig1.jpg" alt="Grafico"/><figcaption>Figura 1.1. Un grafico.'
+                               f"</figcaption></figure><p>{para(2)}</p><p>{para(1)}</p>"
+                               '<div><img src="images/schema.svg" alt=""/></div>', "c1")),
+            ("c2.xhtml", xhtml('<h1>Capitolo 2</h1><div class="caption"><p><img src="images/fig2.png" alt="Images"/></p>'
+                               f'<p class="figcaption">Figura 2.1.</p></div><p>{para(4)}</p>', "c2")),
+            ("c3.xhtml", xhtml(f"<h1>Capitolo 3</h1><p>{para(3)}</p>", "c3")),
+            ("colophon.xhtml", xhtml('<h1>Colophon</h1><p>Stampato da noi.</p><p><img src="images/editore_logo.png"/></p>',
+                                     "Colophon"))]
+    extra = {"images/fig1.jpg": TINY_JPEG, "images/schema.svg": TINY_SVG, "images/fig2.png": tiny_png(),
+             "images/editore_logo.png": tiny_png(300, 40)}
+    nav = [("Copertina", "cover.xhtml"), ("Capitolo 1", "c1.xhtml"), ("Capitolo 2", "c2.xhtml"),
+           ("Capitolo 3", "c3.xhtml"), ("Colophon", "colophon.xhtml")]
+    return build_epub(path, docs, nav=nav, extra=extra)
+
+
+ALL["epub_with_images"] = epub_with_images

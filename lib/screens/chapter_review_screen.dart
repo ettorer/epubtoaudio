@@ -226,6 +226,29 @@ class _ChapterReviewScreenState extends State<ChapterReviewScreen> {
                                       '${l.wordsCount(c.wordCount)} · ${l.paragraphsCount(c.paragraphs.length)}',
                                       style: Theme.of(context).textTheme.bodySmall,
                                     ),
+                                    if (c.images.isNotEmpty)
+                                      Tooltip(
+                                        message: [
+                                          l.imagesTooltip,
+                                          for (final im in c.images)
+                                            if (im.caption.isNotEmpty) '• ${im.caption}',
+                                        ].join('\n'),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.image_outlined,
+                                              size: 16,
+                                              color: Theme.of(context).colorScheme.primary,
+                                            ),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              l.imagesCount(c.images.length),
+                                              style: Theme.of(context).textTheme.bodySmall,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     for (final f in c.flags)
                                       Chip(
                                         label: Text(chapterFlagLabel(l, f)),

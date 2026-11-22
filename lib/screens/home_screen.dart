@@ -448,6 +448,17 @@ class _HomeScreenState extends State<HomeScreen> {
             title: Text(l.overwriteTitle),
             subtitle: Text(l.overwriteSubtitle),
           ),
+          CheckboxListTile(
+            key: const Key('exportImages'),
+            contentPadding: EdgeInsets.zero,
+            value: s.settings.exportImages,
+            onChanged: (v) {
+              s.settings.exportImages = v ?? true;
+              s.touch();
+            },
+            title: Text(l.exportImagesTitle),
+            subtitle: Text(l.exportImagesSubtitle),
+          ),
           if (s.metadata != null) Text(l.destination(s.bookOutputDir), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           FilledButton.icon(

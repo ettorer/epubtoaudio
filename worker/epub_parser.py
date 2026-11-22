@@ -14,6 +14,7 @@ from __future__ import annotations
 import posixpath
 import re
 import statistics
+import struct
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -70,6 +71,11 @@ RE_TOC_PAGE_TITLE = re.compile(
 # a TOC parent whose same-file children are merged into it must not grow beyond this (≈ 1 h 15 min of audio)
 MAX_COLLAPSED_CHARS = 60000
 
+RE_DECORATIVE = re.compile(r"(logo|logotipo|marchio|ornament|fregio|separator|divider|dingbat|fleuron|colophon|"
+                           r"^cover|copertina)", re.I)
+RE_CAPTION_CLASS = re.compile(r"(caption|didasc|legend|figcap|didascalia)", re.I)
+IMG_MARKER = "e2a-img"
+
 NS_OPF = "http://www.idpf.org/2007/opf"
 
 
@@ -86,6 +92,8 @@ class Block:
     pagebreak_before: bool = False
     bold: bool = False
     rare: bool = False
+    images_before: list = field(default_factory=list)  # images located just before this block
+    images_after: list = field(default_factory=list)   # images after this block (end of its document)
 
 
 @dataclass
@@ -96,6 +104,9 @@ class Chapter:
     flags: list = field(default_factory=list)
     source: str = ""
     signals: list = field(default_factory=list)
+    # {"para": index of the paragraph the image precedes (len(paragraphs) = at the end), "href", "alt",
+    #  "caption", "width", "height", "decorative"}
+    images: list = field(default_factory=list)
 
     @property
     def char_count(self) -> int:
@@ -116,6 +127,7 @@ class Chapter:
             "char_count": self.char_count,
             "word_count": self.word_count,
             "paragraphs": self.paragraphs,
+            "images": self.images,
         }
 
 
@@ -388,10 +400,41 @@ class EpubBook:
                             "entries": entries})
         return out
 
+    # --------------------------------------------------------------- images
+    def _image_info(self, el: Tag, base: str, cover: str | None) -> dict | None:
+        src = el.get("src") or el.get("xlink:href") or el.get("href") or ""
+        src = str(src).strip()
+        if not src or src.startswith("data:") or "://" in src:
+            return None
+        href = _join(base, urldefrag(src)[0])
+        if href == cover or not self.has(href):
+            return None
+        alt = _norm(str(el.get("alt") or ""))
+        caption = ""
+        fig = el.find_parent("figure")
+        if fig is not None and fig.find("figcaption") is not None:
+            caption = _norm(fig.find("figcaption").get_text(" "))
+        if not caption:
+            container = el.find_parent(["p", "div", "figure"]) or el
+            sib = container.find_next_sibling()
+            if isinstance(sib, Tag) and (sib.name == "figcaption" or RE_CAPTION_CLASS.search(_attr(sib, "class"))):
+                caption = _norm(sib.get_text(" "))
+        if href not in self._img_sizes:
+            self._img_sizes[href] = image_size(self.read(href))
+        w, h = self._img_sizes[href] or (0, 0)
+        # logos, ornaments, stray cover copies, tiny images; a captioned image is always a real figure
+        decorative = not caption and bool(RE_DECORATIVE.search(posixpath.basename(href)) or RE_DECORATIVE.search(alt)
+                                          or (w and h and max(w, h) < 64))
+        return {"href": href, "alt": alt, "caption": caption[:300], "width": w, "height": h,
+                "decorative": decorative}
+
     # --------------------------------------------------------------- blocks
     def blocks(self) -> tuple[list[Block], dict[int, dict]]:
         blocks: list[Block] = []
         docinfo: dict[int, dict] = {}
+        cover = self.cover_href()
+        self._img_sizes: dict[str, tuple[int, int] | None] = getattr(self, "_img_sizes", {})
+        images: list[dict] = []
         for di, item in enumerate(self.spine):
             try:
                 raw = self.read(item["href"])
@@ -407,6 +450,19 @@ class EpubBook:
             docinfo[di] = {"href": item["href"], "types": types, "linear": item["linear"],
                            "title": _norm(title_tag.get_text()) if title_tag else "",
                            "guide": self.guide.get(item["href"], "")}
+            # images become empty marker elements (their position is kept, they add no text)
+            for t in body.find_all(["img", "svg"]):
+                if t.decomposed if hasattr(t, "decomposed") else False:
+                    continue
+                el = t if t.name == "img" else t.find("image")
+                info = self._image_info(el, posixpath.dirname(item["href"]), cover) if el is not None else None
+                if info is None:
+                    continue
+                marker = soup.new_tag(IMG_MARKER)
+                marker["data-i"] = str(len(images))
+                images.append(info)
+                t.replace_with(marker)
+            pending_imgs: list[dict] = []
             # cleaning: drop non-content and footnote markers / bodies
             for t in body.find_all(DROP_TAGS):
                 t.decompose()
@@ -424,6 +480,9 @@ class EpubBook:
             pagebreak = False
             for el in body.descendants:
                 if not isinstance(el, Tag):
+                    continue
+                if el.name == IMG_MARKER:
+                    pending_imgs.append(images[int(el["data-i"])])
                     continue
                 et = _epub_type(el)
                 if "pagebreak" in et:
@@ -460,18 +519,57 @@ class EpubBook:
                 in_quote = el.name == "blockquote" or el.find_parent("blockquote") is not None
                 blocks.append(Block(text=text, tag=el.name, classes=_attr(el, "class").lower(), ids=ids,
                                     doc_index=di, href=item["href"], in_list=in_list, in_quote=in_quote,
-                                    pagebreak_before=pagebreak, bold=bold))
+                                    pagebreak_before=pagebreak, bold=bold, images_before=pending_imgs))
+                pending_imgs = []
                 pagebreak = False
-            if pending_ids and blocks and blocks[-1].doc_index == di:
-                pass
+            if pending_imgs and blocks and blocks[-1].doc_index == di:
+                blocks[-1].images_after.extend(pending_imgs)
+                pending_imgs = []
             if not any(b.doc_index == di for b in blocks):
-                # empty doc (e.g. image-only cover): keep a placeholder for TOC mapping
+                # empty doc (e.g. image-only cover or photo insert): keep a placeholder for TOC mapping
                 blocks.append(Block(text="", tag="empty", classes="", ids=set(pending_ids), doc_index=di,
-                                    href=item["href"]))
+                                    href=item["href"], images_before=pending_imgs))
         return blocks, docinfo
 
 
 # ---------------------------------------------------------------- detection
+
+def image_size(data: bytes) -> tuple[int, int] | None:
+    """(width, height) from a PNG/GIF/JPEG/WEBP header; None if unknown (e.g. SVG)."""
+    try:
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            return struct.unpack(">II", data[16:24])
+        if data[:6] in (b"GIF87a", b"GIF89a"):
+            return struct.unpack("<HH", data[6:10])
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            kind = data[12:16]
+            if kind == b"VP8 ":
+                w, h = struct.unpack("<HH", data[26:30])
+                return w & 0x3FFF, h & 0x3FFF
+            if kind == b"VP8L":
+                b = int.from_bytes(data[21:25], "little")
+                return (b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1
+            if kind == b"VP8X":
+                return int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1
+        if data[:2] == b"\xff\xd8":
+            i = 2
+            while i + 9 < len(data):
+                if data[i] != 0xFF:
+                    i += 1
+                    continue
+                marker = data[i + 1]
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7 or marker == 0xFF:
+                    i += 1 if marker == 0xFF else 2
+                    continue
+                seg = struct.unpack(">H", data[i + 2:i + 4])[0]
+                if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                    h, w = struct.unpack(">HH", data[i + 5:i + 9])
+                    return w, h
+                i += 2 + seg
+    except (struct.error, IndexError):
+        pass
+    return None
+
 
 def _chapter_like(text: str) -> tuple[int, str]:
     """Score of a block's text looking like a chapter heading."""
@@ -692,6 +790,7 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
 
     keys = sorted(bounds) + [len(blocks)]
     chapters: list[Chapter] = []
+    orphan_imgs: list[dict] = []
     for k in range(len(keys) - 1):
         a, z = keys[k], keys[k + 1]
         seg = [b for b in blocks[a:z] if b.text]
@@ -712,8 +811,13 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
                 title = docinfo.get(blocks[a].doc_index, {}).get("title") or ""
                 title_from_doc = True
         title = _norm(title)[:150] or f"Sezione {len(chapters) + 1}"
+        imgs, pi = [], 0
+        for b in blocks[a:z]:
+            imgs += [{**im, "para": pi} for im in b.images_before]
+            pi += 1 if b.text else 0
+            imgs += [{**im, "para": pi} for im in b.images_after]
         ch = Chapter(title=title, paragraphs=[b.text for b in seg], source=blocks[a].href,
-                     signals=info["signals"])
+                     signals=info["signals"], images=imgs)
         ch.title_from_doc = title_from_doc  # type: ignore[attr-defined]
         di = docinfo.get(blocks[a].doc_index, {})
         types = (di.get("types", "") + " " + di.get("guide", "")).split()
@@ -734,7 +838,17 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
             ch.selected = False
             ch.flags = reasons
         if not ch.paragraphs:
+            # image-only section (e.g. photo insert): its images go to the end of the previous chapter
+            # (or the start of the next one)
+            if chapters:
+                prev = chapters[-1]
+                prev.images += [{**im, "para": len(prev.paragraphs)} for im in ch.images]
+            else:
+                orphan_imgs += ch.images
             continue
+        if orphan_imgs:
+            ch.images = [{**im, "para": 0} for im in orphan_imgs] + ch.images
+            orphan_imgs = []
         chapters.append(ch)
     return _group_subsections(_merge_part_headers(chapters))
 
@@ -842,7 +956,9 @@ def _merge_part_headers(chapters: list[Chapter]) -> list[Chapter]:
                 and (_chapter_like(nxt.title)[0] > 0 or nxt.title.startswith(ch.title))):
             title = nxt.title if nxt.title.startswith(ch.title) else f"{ch.title} - {nxt.title}"
             merged = Chapter(title=title, paragraphs=ch.paragraphs + nxt.paragraphs, selected=nxt.selected,
-                             flags=[], source=ch.source, signals=nxt.signals + ["unito-parte"])
+                             flags=[], source=ch.source, signals=nxt.signals + ["unito-parte"],
+                             images=ch.images + [{**im, "para": im["para"] + len(ch.paragraphs)}
+                                                 for im in nxt.images])
             merged.group = ch.title  # type: ignore[attr-defined]
             out.append(merged)
             i += 2
