@@ -52,6 +52,8 @@ T = {
  "stopPlayback": ("Ferma", "Stop", {}, ""),
  "replaySample": ("Riascolta", "Play again", {}, ""),
  "noPiperVoices": ("Nessuna voce Piper italiana in {dir}", "No Italian Piper voices in {dir}", {"dir": S}, ""),
+ "piperFallbackHint": ("Piper (motore predefinito, molto più veloce) non ha voci italiane in {dir}: uso Kokoro. Scarica le voci Piper (vedi README) e riavvia l'app.",
+                       "Piper (the default, much faster engine) has no Italian voices in {dir}: using Kokoro. Download the Piper voices (see README) and restart the app.", {"dir": S}, ""),
  "noVoices": ("Nessuna voce disponibile", "No voices available", {}, ""),
  # output panel
  "sectionOutput": ("Uscita", "Output", {}, ""),

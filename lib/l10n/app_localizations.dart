@@ -334,6 +334,12 @@ abstract class AppLocalizations {
   /// **'Nessuna voce Piper italiana in {dir}'**
   String noPiperVoices(String dir);
 
+  /// No description provided for @piperFallbackHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Piper (motore predefinito, molto più veloce) non ha voci italiane in {dir}: uso Kokoro. Scarica le voci Piper (vedi README) e riavvia l\'app.'**
+  String piperFallbackHint(String dir);
+
   /// No description provided for @noVoices.
   ///
   /// In it, this message translates to:

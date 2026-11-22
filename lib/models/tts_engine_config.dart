@@ -6,7 +6,7 @@ enum TtsEngine {
   final String id;
   final String label;
 
-  static TtsEngine fromId(String? id) => TtsEngine.values.firstWhere((e) => e.id == id, orElse: () => TtsEngine.kokoro);
+  static TtsEngine fromId(String? id) => TtsEngine.values.firstWhere((e) => e.id == id, orElse: () => TtsEngine.piper);
 }
 
 class VoiceInfo {
@@ -25,7 +25,7 @@ class VoiceInfo {
 }
 
 class TtsEngineConfig {
-  TtsEngineConfig({this.engine = TtsEngine.kokoro, this.voice = 'if_sara', this.speed = 1.0});
+  TtsEngineConfig({this.engine = TtsEngine.piper, this.voice = 'it_IT-paola-medium', this.speed = 1.0});
   TtsEngine engine;
   String voice;
   double speed;

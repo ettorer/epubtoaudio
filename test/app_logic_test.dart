@@ -1,5 +1,6 @@
 import 'package:epub_to_audio/models/book_metadata.dart';
 import 'package:epub_to_audio/models/chapter_item.dart';
+import 'package:epub_to_audio/models/tts_engine_config.dart';
 import 'package:epub_to_audio/services/app_state.dart';
 import 'package:epub_to_audio/services/settings_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +44,35 @@ void main() {
     st.subfolderPerBook = false;
     st = await SettingsStore.load();
     expect(st.subfolderPerBook, isFalse);
+  });
+
+  test('default engine is Piper (paola); existing installs are switched once, then the choice sticks', () async {
+    SharedPreferences.setMockInitialValues({});
+    var st = await SettingsStore.load();
+    expect(st.engine, 'piper');
+    expect(st.voiceFor('piper'), 'it_IT-paola-medium');
+    expect(st.voiceFor('kokoro'), 'if_sara');
+
+    SharedPreferences.setMockInitialValues({'engine': 'kokoro', 'voice_piper': 'it_IT-serena-high'});
+    st = await SettingsStore.load();
+    expect(st.engine, 'piper');
+    expect(st.voiceFor('piper'), 'it_IT-serena-high');
+    st.engine = 'kokoro';
+    st = await SettingsStore.load();
+    expect(st.engine, 'kokoro');
+  });
+
+  test('without Piper voices the app falls back to Kokoro if_sara, without changing the saved engine', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = AppState(await SettingsStore.load());
+    expect(s.config.engine, TtsEngine.piper);
+    s.voices[TtsEngine.piper] = const [VoiceInfo(id: 'it_IT-paola-medium', name: 'paola')];
+    expect(s.fallBackToKokoroIfNoPiper(), isFalse);
+    s.voices[TtsEngine.piper] = const [];
+    expect(s.fallBackToKokoroIfNoPiper(), isTrue);
+    expect(s.config.engine, TtsEngine.kokoro);
+    expect(s.config.voice, 'if_sara');
+    expect(s.settings.engine, 'piper');
   });
 
   group('AppState chapter editing', () {

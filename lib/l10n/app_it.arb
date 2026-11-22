@@ -110,6 +110,14 @@
       }
     }
   },
+  "piperFallbackHint": "Piper (motore predefinito, molto più veloce) non ha voci italiane in {dir}: uso Kokoro. Scarica le voci Piper (vedi README) e riavvia l'app.",
+  "@piperFallbackHint": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
   "noVoices": "Nessuna voce disponibile",
   "sectionOutput": "Uscita",
   "chooseFolder": "Scegli cartella",

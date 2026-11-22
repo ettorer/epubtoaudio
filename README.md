@@ -1,7 +1,7 @@
 # epub_to_audio: EPUB → audiolibro MP3 (offline, italiano)
 
 Desktop app (Flutter: Linux, Windows, macOS) that converts an EPUB into **one MP3 per chapter**, fully offline, with
-**Kokoro-82M** (voices `if_sara`, `im_nicola`) or **Piper** (all `it_IT-*` voices). UI in Italian (default) or English.
+**Piper** (default; all `it_IT-*` voices) or **Kokoro-82M** (voices `if_sara`, `im_nicola`). UI in Italian (default) or English.
 
 ## Architecture
 
@@ -193,8 +193,14 @@ The Windows and macOS builds have **not** been built or tested yet. They were pr
 2. **Rivedi capitoli**: rename, check/uncheck, drag to reorder, **Dividi** (pick the paragraph that starts the new chapter),
    **Unisci con il successivo**, text preview. Front/back matter (Copertina, Indice, Copyright, Ringraziamenti…) is
    detected and unchecked by default.
-3. **Voce**: choose the engine (Kokoro / Piper), then a voice of that engine, then the speed. **Genera campione** synthesizes
-   the start of the first selected chapter (or custom text) and plays it in the app.
+3. **Voce**: choose the engine, then a voice of that engine, then the speed. **Genera campione** synthesizes the start
+   of the first selected chapter (or custom text) and plays it in the app.
+   * **Piper is the default engine.** On this PC's CPU it is 20–30× faster than Kokoro. The default voice is
+     `it_IT-paola-medium`, or the first installed Italian Piper voice if that one is missing.
+   * Saved settings from older versions are switched to Piper once; after that your choice is remembered.
+   * If no Piper voice is installed (or piper-tts is missing), the app starts on Kokoro `if_sara` and shows a hint.
+     The saved engine stays Piper, so once you add voices to the models folder and restart, Piper is used again.
+   * Kokoro sounds more natural but is much slower.
 4. **Scegli copertina** (png/jpg/jpeg/webp) to override the EPUB cover; **Scegli cartella** for the output (remembered).
    Each book gets its own folder inside it, **`Autore - Titolo`**, built from the (editable) Author and Title fields:
    * the same sanitizing as the chapter files (no `/\\:*?"<>|`, no trailing dots or spaces, Windows reserved names

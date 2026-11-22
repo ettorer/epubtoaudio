@@ -317,8 +317,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _card(l.sectionVoice, [
           SegmentedButton<TtsEngine>(
             segments: const [
-              ButtonSegment(value: TtsEngine.kokoro, label: Text('Kokoro'), icon: Icon(Icons.record_voice_over)),
               ButtonSegment(value: TtsEngine.piper, label: Text('Piper'), icon: Icon(Icons.graphic_eq)),
+              ButtonSegment(value: TtsEngine.kokoro, label: Text('Kokoro'), icon: Icon(Icons.record_voice_over)),
             ],
             selected: {s.config.engine},
             onSelectionChanged: (sel) => s.setEngine(sel.first),

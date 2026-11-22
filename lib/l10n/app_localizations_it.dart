@@ -170,6 +170,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String piperFallbackHint(String dir) {
+    return 'Piper (motore predefinito, molto più veloce) non ha voci italiane in $dir: uso Kokoro. Scarica le voci Piper (vedi README) e riavvia l\'app.';
+  }
+
+  @override
   String get noVoices => 'Nessuna voce disponibile';
 
   @override

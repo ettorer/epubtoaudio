@@ -91,6 +91,22 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     await loadVoices(config.engine);
+    if (fallBackToKokoroIfNoPiper()) {
+      await loadVoices(TtsEngine.kokoro);
+      final dir = settings.piperModelsDir;
+      voicesError = (l) => l.piperFallbackHint(dir);
+      notifyListeners();
+    }
+  }
+
+  /// Piper is the default, but without any Piper voice (or without piper-tts) the app starts on Kokoro
+  /// (saved Kokoro voice, if_sara by default). The saved engine is not changed, so Piper is used again as
+  /// soon as voices are installed. Returns true if it switched.
+  bool fallBackToKokoroIfNoPiper() {
+    if (config.engine != TtsEngine.piper || (voices[TtsEngine.piper]?.isNotEmpty ?? false)) return false;
+    config.engine = TtsEngine.kokoro;
+    config.voice = settings.voiceFor(TtsEngine.kokoro.id);
+    return true;
   }
 
   Future<void> loadVoices(TtsEngine engine) async {

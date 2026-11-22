@@ -18,6 +18,12 @@ class SettingsStore {
 
   /// One-time migrations of saved settings.
   Future<void> _migrate() async {
+    // v3: Piper (20-30x faster than Kokoro on CPU) is the default engine; switch existing installs to it
+    // once. The saved Piper voice (if any) is kept; afterwards the user's engine choice sticks.
+    if (!(_prefs.getBool('migrated_engine_piper_v3') ?? false)) {
+      await _prefs.setString('engine', 'piper');
+      await _prefs.setBool('migrated_engine_piper_v3', true);
+    }
     // v2: one folder per book ("Author - Title") is the default; switch it back on once for users who had
     // turned the old title-only subfolder off. They can still turn it off again afterwards.
     if (!(_prefs.getBool('migrated_subfolder_v2') ?? false)) {
@@ -60,7 +66,8 @@ class SettingsStore {
   String get outputDir => _str('output_dir', defaultOutputDir);
   set outputDir(String v) => _prefs.setString('output_dir', v);
 
-  String get engine => _str('engine', 'kokoro');
+  /// Default engine: Piper (much faster on CPU); Kokoro stays one click away.
+  String get engine => _str('engine', 'piper');
   set engine(String v) => _prefs.setString('engine', v);
 
   String voiceFor(String engine) => _str('voice_$engine', engine == 'kokoro' ? 'if_sara' : 'it_IT-paola-medium');
