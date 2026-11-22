@@ -150,6 +150,8 @@ class AppState extends ChangeNotifier {
       epubPath = path;
       metadata = BookMetadata.fromJson(Map<String, dynamic>.from(r['metadata'] as Map));
       chapters = (r['chapters'] as List).map((c) => ChapterItem.fromJson(Map<String, dynamic>.from(c as Map))).toList();
+      _undo.clear();
+      _renamingId = null;
       samplePath = null;
       if (chapters.isEmpty) lastError = (l) => l.errorNoText;
     } catch (e) {
@@ -207,8 +209,57 @@ class AppState extends ChangeNotifier {
   // ---- chapter editing (used by ChapterReviewScreen)
   int _splitCounter = 0;
 
+  /// Undo stack: a snapshot of the chapter list before each edit (paragraph strings are shared, only the
+  /// lists are copied), so merge, split, rename, reorder and (de)selection can all be undone.
+  final List<({ChapterEdit edit, List<ChapterItem> chapters})> _undo = [];
+  static const _maxUndo = 100;
+  String? _renamingId;
+
+  bool get canUndo => _undo.isNotEmpty;
+  ChapterEdit? get lastEdit => _undo.isEmpty ? null : _undo.last.edit;
+
+  void _snapshot(ChapterEdit edit) {
+    _undo.add((edit: edit, chapters: [for (final c in chapters) c.copy()]));
+    if (_undo.length > _maxUndo) _undo.removeAt(0);
+    if (edit != ChapterEdit.rename) _renamingId = null;
+  }
+
+  /// Restores the chapter list as it was before the last edit; returns which edit was undone.
+  ChapterEdit? undo() {
+    if (_undo.isEmpty) return null;
+    final last = _undo.removeLast();
+    chapters = last.chapters;
+    _renamingId = null;
+    notifyListeners();
+    return last.edit;
+  }
+
+  /// Consecutive keystrokes in the same title are a single undo step.
+  void rename(ChapterItem c, String title) {
+    if (_renamingId != c.id) {
+      _snapshot(ChapterEdit.rename);
+      _renamingId = c.id;
+    }
+    c.title = title;
+  }
+
+  /// Ends the current rename undo step (title field lost focus / editing complete).
+  void endRename() {
+    _renamingId = null;
+    notifyListeners();
+  }
+
+  void setSelected(ChapterItem c, bool v) {
+    if (c.selected == v) return;
+    _snapshot(ChapterEdit.selection);
+    c.selected = v;
+    notifyListeners();
+  }
+
   /// [newIndex] is the final position (already adjusted for the removed item).
   void reorder(int oldIndex, int newIndex) {
+    if (oldIndex == newIndex) return;
+    _snapshot(ChapterEdit.reorder);
     final c = chapters.removeAt(oldIndex);
     chapters.insert(newIndex, c);
     notifyListeners();
@@ -216,6 +267,7 @@ class AppState extends ChangeNotifier {
 
   void mergeWithNext(int index) {
     if (index < 0 || index >= chapters.length - 1) return;
+    _snapshot(ChapterEdit.merge);
     final a = chapters[index], b = chapters.removeAt(index + 1);
     a.paragraphs = [...a.paragraphs, ...b.paragraphs];
     a.selected = a.selected || b.selected;
@@ -226,6 +278,7 @@ class AppState extends ChangeNotifier {
   void split(int index, int paragraphIndex, String newTitle) {
     final c = chapters[index];
     if (paragraphIndex <= 0 || paragraphIndex >= c.paragraphs.length) return;
+    _snapshot(ChapterEdit.split);
     final tail = ChapterItem(
       id: '${c.id}_s${++_splitCounter}',
       title: newTitle.trim().isEmpty ? '${c.title} (2)' : newTitle.trim(),
@@ -239,6 +292,8 @@ class AppState extends ChangeNotifier {
   }
 
   void setAllSelected(bool v) {
+    if (chapters.every((c) => c.selected == v)) return;
+    _snapshot(ChapterEdit.selection);
     for (final c in chapters) {
       c.selected = v;
     }
@@ -283,3 +338,6 @@ class AppState extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Kinds of undoable edits in the chapter review.
+enum ChapterEdit { merge, split, rename, reorder, selection }

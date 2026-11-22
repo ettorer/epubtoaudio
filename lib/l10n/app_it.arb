@@ -207,6 +207,57 @@
   "previewText": "Anteprima testo",
   "split": "Dividi",
   "mergeWithNext": "Unisci con il successivo",
+  "undo": "Annulla modifica",
+  "@undo": {
+    "description": "Chapter review: undo the last edit"
+  },
+  "undoTooltip": "Annulla l'ultima modifica: {action} (Ctrl+Z)",
+  "@undoTooltip": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "undoNothing": "Nessuna modifica da annullare",
+  "undoDone": "Annullato: {action}",
+  "@undoDone": {
+    "description": "Snackbar after an undo",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "editMerge": "unione capitoli",
+  "@editMerge": {
+    "description": "Name of an undoable edit"
+  },
+  "editSplit": "divisione capitolo",
+  "@editSplit": {
+    "description": "Name of an undoable edit"
+  },
+  "editRename": "modifica titolo",
+  "@editRename": {
+    "description": "Name of an undoable edit"
+  },
+  "editReorder": "spostamento",
+  "@editReorder": {
+    "description": "Name of an undoable edit"
+  },
+  "editSelection": "selezione",
+  "@editSelection": {
+    "description": "Name of an undoable edit"
+  },
+  "copyAll": "Copia tutto",
+  "@copyAll": {
+    "description": "Chapter text viewer: copy the whole text"
+  },
+  "copiedToClipboard": "Testo del capitolo copiato negli appunti",
+  "flagHtmlToc": "indice nel libro",
+  "@flagHtmlToc": {
+    "description": "Chapter flag: page is the book's own table of contents"
+  },
   "done": "Fatto",
   "onlyOneParagraph": "Il capitolo ha un solo paragrafo",
   "splitDialogTitle": "Dividi \"{title}\"",

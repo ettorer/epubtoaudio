@@ -520,6 +520,78 @@ abstract class AppLocalizations {
   /// **'Unisci con il successivo'**
   String get mergeWithNext;
 
+  /// Chapter review: undo the last edit
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla modifica'**
+  String get undo;
+
+  /// No description provided for @undoTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla l\'ultima modifica: {action} (Ctrl+Z)'**
+  String undoTooltip(String action);
+
+  /// No description provided for @undoNothing.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna modifica da annullare'**
+  String get undoNothing;
+
+  /// Snackbar after an undo
+  ///
+  /// In it, this message translates to:
+  /// **'Annullato: {action}'**
+  String undoDone(String action);
+
+  /// Name of an undoable edit
+  ///
+  /// In it, this message translates to:
+  /// **'unione capitoli'**
+  String get editMerge;
+
+  /// Name of an undoable edit
+  ///
+  /// In it, this message translates to:
+  /// **'divisione capitolo'**
+  String get editSplit;
+
+  /// Name of an undoable edit
+  ///
+  /// In it, this message translates to:
+  /// **'modifica titolo'**
+  String get editRename;
+
+  /// Name of an undoable edit
+  ///
+  /// In it, this message translates to:
+  /// **'spostamento'**
+  String get editReorder;
+
+  /// Name of an undoable edit
+  ///
+  /// In it, this message translates to:
+  /// **'selezione'**
+  String get editSelection;
+
+  /// Chapter text viewer: copy the whole text
+  ///
+  /// In it, this message translates to:
+  /// **'Copia tutto'**
+  String get copyAll;
+
+  /// No description provided for @copiedToClipboard.
+  ///
+  /// In it, this message translates to:
+  /// **'Testo del capitolo copiato negli appunti'**
+  String get copiedToClipboard;
+
+  /// Chapter flag: page is the book's own table of contents
+  ///
+  /// In it, this message translates to:
+  /// **'indice nel libro'**
+  String get flagHtmlToc;
+
   /// No description provided for @done.
   ///
   /// In it, this message translates to:

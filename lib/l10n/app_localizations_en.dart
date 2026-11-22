@@ -288,6 +288,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mergeWithNext => 'Merge with next';
 
   @override
+  String get undo => 'Undo';
+
+  @override
+  String undoTooltip(String action) {
+    return 'Undo the last edit: $action (Ctrl+Z)';
+  }
+
+  @override
+  String get undoNothing => 'Nothing to undo';
+
+  @override
+  String undoDone(String action) {
+    return 'Undone: $action';
+  }
+
+  @override
+  String get editMerge => 'merge chapters';
+
+  @override
+  String get editSplit => 'split chapter';
+
+  @override
+  String get editRename => 'rename';
+
+  @override
+  String get editReorder => 'reorder';
+
+  @override
+  String get editSelection => 'selection';
+
+  @override
+  String get copyAll => 'Copy all';
+
+  @override
+  String get copiedToClipboard => 'Chapter text copied to the clipboard';
+
+  @override
+  String get flagHtmlToc => 'in-book table of contents';
+
+  @override
   String get done => 'Done';
 
   @override

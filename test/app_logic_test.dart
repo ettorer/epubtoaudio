@@ -44,6 +44,39 @@ void main() {
       expect(s.chapters.map((c) => c.title), ['Copertina', 'Due', 'Uno']);
     });
 
+    test('undo stack: merge, split, rename, reorder and selection, repeatedly', () {
+      expect(s.canUndo, isFalse);
+      s.mergeWithNext(1);
+      s.mergeWithNext(0);
+      expect(s.chapters.length, 1);
+      expect(s.lastEdit, ChapterEdit.merge);
+      expect(s.undo(), ChapterEdit.merge);
+      expect(s.chapters.map((c) => c.title), ['Copertina', 'Uno']);
+      expect(s.chapters[1].paragraphs, ['p1', 'p2', 'p3', 'q1']);
+      expect(s.undo(), ChapterEdit.merge);
+      expect(s.chapters.map((c) => c.title), ['Copertina', 'Uno', 'Due']);
+      expect(s.chapters[1].paragraphs, ['p1', 'p2', 'p3']);
+      expect(s.chapters[0].selected, isFalse);
+      expect(s.undo(), isNull);
+
+      s.split(1, 1, 'Mezzo');
+      s.reorder(2, 0);
+      s.setSelected(s.chapters[0], false);
+      // typing a title is one undo step
+      s.rename(s.chapters[1], 'C');
+      s.rename(s.chapters[1], 'Co');
+      s.rename(s.chapters[1], 'Cop');
+      s.endRename();
+      expect(s.undo(), ChapterEdit.rename);
+      expect(s.chapters[1].title, 'Copertina');
+      expect(s.undo(), ChapterEdit.selection);
+      expect(s.chapters[0].selected, isTrue);
+      expect(s.undo(), ChapterEdit.reorder);
+      expect(s.undo(), ChapterEdit.split);
+      expect(s.chapters.map((c) => c.title), ['Copertina', 'Uno', 'Due']);
+      expect(s.canUndo, isFalse);
+    });
+
     test('convert request numbers only selected chapters and uses book subfolder', () {
       final r = s.buildConvertRequest();
       final chs = r['chapters'] as List;

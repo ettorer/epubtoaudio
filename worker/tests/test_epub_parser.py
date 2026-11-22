@@ -125,3 +125,22 @@ def test_sanitize_filename_cross_platform():
     assert sanitize_filename("CON") == "_CON" and sanitize_filename("nul.txt") == "_nul.txt"
     assert sanitize_filename("...") == "Capitolo"
     assert chapter_filename(3, "Ritorno") == "03 - Ritorno.mp3"
+
+
+def test_granular_toc_sections_are_merged_into_chapters(tmp_path):
+    res = inspect_epub(make_epub.epub_granular_toc_with_html_index(tmp_path / "k.epub"), tmp_path)
+    assert _titles(res, True) == ["Introduzione", "Parte prima - I due sistemi - I. I personaggi",
+                                  "II. Attenzione e sforzo", "III. Il controllore pigro", "Conclusioni"]
+    chs = {c["title"]: c for c in res["chapters"]}
+    # the in-book TOC page is detected, kept visible and unselected
+    assert not chs["Indice"]["selected"] and "indice-html" in chs["Indice"]["flags"]
+    # sections stay inside their chapter (not split again by their <h3> headings)
+    assert "Conflitto" in chs["II. Attenzione e sforzo"]["paragraphs"]
+    assert "toc-html" in chs["II. Attenzione e sforzo"]["signals"]  # confirmed by the in-book TOC
+
+
+def test_html_index_preferred_over_per_file_ncx(tmp_path):
+    res = inspect_epub(make_epub.epub_html_index_beats_per_file_ncx(tmp_path / "s.epub"), tmp_path)
+    assert _titles(res, True) == ["La partenza", "Il viaggio", "L'arrivo"]
+    assert all("toc-html" in c["signals"] for c in res["chapters"] if c["selected"])
+    assert _titles(res)[0] == "Sommario" and not res["chapters"][0]["selected"]

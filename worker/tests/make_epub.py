@@ -188,3 +188,60 @@ def epub_styled_titles(path: Path) -> Path:
 
 
 ALL["epub_styled_titles"] = epub_styled_titles
+
+
+def _html_index(items, depth=0) -> str:
+    """Nested <ul> of links, like a publisher's "Indice" page at the end of the book."""
+    out = "<ul>"
+    for t, target, *kids in items:
+        out += f'<li><a href="{target}">{t}</a>'
+        if kids and kids[0]:
+            out += _html_index(kids[0], depth + 1)
+        out += "</li>"
+    return out + "</ul>"
+
+
+def epub_granular_toc_with_html_index(path: Path) -> Path:
+    """Kahneman pattern: one file per chapter, each with anchored <h3> sections; the NCX and the
+    in-book "Indice" (last spine document) both list every section, so the TOC is far too granular."""
+    sec_names = ["Origini", "Conflitto", "Illusioni", "A proposito di tutto"]
+    docs = [("intro.xhtml", xhtml(f'<h1 id="chapter">Introduzione</h1><p>{para(4)}</p>'
+                                  + "".join(f'<h3 id="i{k}">{n}</h3><p>{para(4)}</p>'
+                                            for k, n in enumerate(sec_names[:2])), "Introduzione")),
+            ("parte1.xhtml", xhtml('<h1 id="divider">Parte prima - I due sistemi</h1>', "Parte prima"))]
+    ncx = [("Introduzione", "intro.xhtml#chapter", [(n, f"intro.xhtml#i{k}") for k, n in enumerate(sec_names[:2])])]
+    part = []
+    for c, ct in enumerate(["I. I personaggi", "II. Attenzione e sforzo", "III. Il controllore pigro"], 1):
+        body = f'<h2 id="chapter">{ct}</h2><p>{para(3)}</p>'
+        kids = []
+        for k, n in enumerate(sec_names):
+            body += f'<h3 id="ch{c}{k}">{n}</h3>' + f"<p>{para(8)}</p>" * 6
+            kids.append((n, f"cap{c}.xhtml#ch{c}{k}"))
+        docs.append((f"cap{c}.xhtml", xhtml(body, ct)))
+        part.append((ct, f"cap{c}.xhtml#chapter", kids))
+    ncx.append(("Parte prima - I due sistemi", "parte1.xhtml#divider", part))
+    docs.append(("conclusioni.xhtml", xhtml(f'<h1 id="chapter">Conclusioni</h1><p>{para(6)}</p>', "Conclusioni")))
+    ncx.append(("Conclusioni", "conclusioni.xhtml#chapter"))
+    docs.append(("indice.xhtml", xhtml('<div><h1>Indice</h1></div><div>' + _html_index(ncx) + "</div>", "Indice")))
+    return build_epub(path, docs, ncx=ncx, epub3=False)
+
+
+def epub_html_index_beats_per_file_ncx(path: Path) -> Path:
+    """Calibre-split book: the NCX has one entry per split file (cutting chapters in half), the chapter
+    titles are plain paragraphs, and only the in-book "Sommario" page knows the real chapters."""
+    titles = ["La partenza", "Il viaggio", "L'arrivo"]
+    docs, ncx = [], []
+    for f in range(6):
+        body = ""
+        if f % 2 == 0:
+            body += f'<p class="t" id="c{f // 2}">{titles[f // 2]}</p>'
+        body += f"<p>{para(6)}</p>" * 4
+        docs.append((f"text_split_{f:03d}.xhtml", xhtml(body, "Libro")))
+        ncx.append((f"Sezione {f + 1}", f"text_split_{f:03d}.xhtml"))
+    index = "".join(f'<p><a href="text_split_{2 * k:03d}.xhtml#c{k}">{t}</a></p>' for k, t in enumerate(titles))
+    docs.insert(0, ("sommario.xhtml", xhtml(f"<h2>Sommario</h2>{index}", "Sommario")))
+    return build_epub(path, docs, ncx=ncx, epub3=False)
+
+
+ALL["epub_granular_toc_with_html_index"] = epub_granular_toc_with_html_index
+ALL["epub_html_index_beats_per_file_ncx"] = epub_html_index_beats_per_file_ncx

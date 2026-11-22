@@ -64,6 +64,12 @@ FRONT_BACK_EPUBTYPE = {"cover", "titlepage", "toc", "copyright-page", "colophon"
                        "index", "footnotes", "endnotes", "rearnotes", "loi", "lot", "landmarks",
                        "imprint", "imprimatur", "halftitlepage", "seriespage", "other-credits"}
 
+RE_TOC_PAGE_TITLE = re.compile(
+    r"^\s*(indice(\s+(generale|dei capitoli))?|sommario|contenuti|contents|table of contents|toc|"
+    r"inhalt|inhaltsverzeichnis|table des mati[eè]res|sommaire|[ií]ndice)\s*$", re.I)
+# a TOC parent whose same-file children are merged into it must not grow beyond this (≈ 1 h 15 min of audio)
+MAX_COLLAPSED_CHARS = 60000
+
 NS_OPF = "http://www.idpf.org/2007/opf"
 
 
@@ -335,6 +341,53 @@ class EpubBook:
                 walk_ncx(nm, 1)
         return entries
 
+    # ------------------------------------------------------- in-book HTML TOC
+    def html_tocs(self) -> list[dict]:
+        """Spine documents that are a table of contents written as a normal page ("Indice", "Sommario",
+        "Contents"...): mostly links into other spine documents. Returns
+        [{"doc_index", "href", "title", "entries": [{title, href, fragment, depth}]}]."""
+        nav_href = next((i["href"] for i in self.manifest.values() if "nav" in i["properties"].split()), None)
+        spine_hrefs = {it["href"] for it in self.spine}
+        out = []
+        for di, item in enumerate(self.spine):
+            if item["href"] == nav_href:
+                continue  # the EPUB3 nav document is already read by toc()
+            try:
+                soup = BeautifulSoup(self.read(item["href"]), "lxml")
+            except KeyError:
+                continue
+            body = soup.body or soup
+            title_tag = soup.find("title")
+            head = body.find(["h1", "h2", "h3"])
+            titles = [_norm(t.get_text(" ")) for t in (title_tag, head) if t is not None]
+            types = _epub_type(body) + " " + " ".join(_epub_type(t) for t in body.find_all(["section", "nav"]))
+            named = any(RE_TOC_PAGE_TITLE.match(t) for t in titles) or "toc" in types.split() \
+                or "toc" in self.guide.get(item["href"], "")
+            base = posixpath.dirname(item["href"])
+            entries, link_chars = [], 0
+            for a in body.find_all("a", href=True):
+                href, frag = urldefrag(str(a["href"]))
+                if not href or "://" in href or href.startswith("mailto:"):
+                    continue
+                target = _join(base, href)
+                text = _norm(a.get_text(" "))
+                if target not in spine_hrefs or target == item["href"] or not text:
+                    continue
+                depth = len([p for p in a.parents if p.name in ("ul", "ol")]) or 1
+                entries.append({"title": text, "href": target, "fragment": frag, "depth": depth})
+                link_chars += len(text)
+            total = len(_norm(body.get_text(" "))) - sum(len(t) for t in titles[1:])
+            if len(entries) < 3 or len({e["href"] for e in entries}) < 3 or total <= 0:
+                continue
+            ratio = link_chars / total
+            if (named and ratio >= 0.6) or (len(entries) >= 8 and ratio >= 0.85):
+                top = min(e["depth"] for e in entries)
+                for e in entries:
+                    e["depth"] = e["depth"] - top + 1
+                out.append({"doc_index": di, "href": item["href"], "title": titles[0] if titles else "",
+                            "entries": entries})
+        return out
+
     # --------------------------------------------------------------- blocks
     def blocks(self) -> tuple[list[Block], dict[int, dict]]:
         blocks: list[Block] = []
@@ -545,38 +598,41 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
     if not blocks:
         return []
     scores = score_blocks(blocks)
-    toc = book.toc()
+    nav_bounds, nav_collapsed = _toc_bounds(book.toc(), blocks)
+    html_tocs = book.html_tocs()
+    toc_docs = {t["doc_index"] for t in html_tocs}
+    html_bounds: dict[int, str] = {}
+    html_collapsed: set = set()
+    for t in html_tocs:  # the largest in-book TOC wins (some books have a short one plus a detailed one)
+        hb, hc = _toc_bounds(t["entries"], blocks)
+        if len(hb) > len(html_bounds):
+            html_bounds, html_collapsed = hb, hc
 
-    # map TOC entries to block indices
-    toc_bounds: dict[int, str] = {}
-    parents: dict[int, str] = {}
-    for e in toc:
-        parents[e["depth"]] = e["title"]
-        if _is_bare_number(e["title"]) and e["depth"] > 1 and parents.get(e["depth"] - 1):
-            e = {**e, "title": f'{parents[e["depth"] - 1]} - {e["title"]}'}
-        cand = [i for i, b in enumerate(blocks) if b.href == e["href"]]
-        if not cand:
-            continue
-        idx = cand[0]
-        if e["fragment"]:
-            hit = next((i for i in cand if e["fragment"] in blocks[i].ids), None)
-            if hit is not None:
-                idx = hit
-        if idx not in toc_bounds:
-            toc_bounds[idx] = e["title"]
+    # nav/ncx vs in-book TOC: prefer the in-book one when the nav is far more granular and the
+    # in-book TOC covers the book
+    use_html = len(html_bounds) >= 2 and (
+        len(nav_bounds) < 2
+        or (len(nav_bounds) >= 1.5 * len(html_bounds) and _covers_book(html_bounds, blocks, toc_docs)))
+    toc_bounds, collapsed = (html_bounds, html_collapsed) if use_html else (nav_bounds, nav_collapsed)
+    base_signals = ["toc", "toc-html"] if use_html else ["toc"]
 
     bounds: dict[int, dict] = {}
     use_toc = len(toc_bounds) >= 2
     if use_toc:
         for i, t in toc_bounds.items():
-            bounds[i] = {"title": t, "signals": ["toc"]}
+            sig = list(base_signals)
+            if not use_html and i in html_bounds:
+                sig.append("toc-html")  # the in-book TOC confirms this boundary
+            if i in collapsed:
+                sig.append("sottosezioni-unite")
+            bounds[i] = {"title": t, "signals": sig}
         # split coarse TOC segments that clearly contain several chapters
         order = sorted(bounds) + [len(blocks)]
         seg_lens = [sum(len(b.text) for b in blocks[order[k]:order[k + 1]]) for k in range(len(order) - 1)]
         med = statistics.median(seg_lens) if seg_lens else 0
         for k in range(len(order) - 1):
             a, z = order[k], order[k + 1]
-            if seg_lens[k] > 15000:
+            if seg_lens[k] > 15000 and "sottosezioni-unite" not in bounds[a]["signals"]:
                 inner = [i for i in range(a + 1, z) if scores[i][0] >= SPLIT_THRESHOLD]
                 # each resulting part must be substantial (avoid splitting on sub-headings)
                 cuts = [a] + inner + [z]
@@ -588,8 +644,16 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
                         bounds[a] = {"title": None, "signals": ["toc", "split"] + scores[a][1]}
         # also spine docs not covered by the TOC at all become their own section
         covered_docs = {blocks[i].doc_index for i in bounds}
+        first_b = min(bounds)
         for i, b in enumerate(blocks):
             if (i == 0 or blocks[i - 1].doc_index != b.doc_index) and b.doc_index not in covered_docs:
+                first = next((x for x in blocks[i:i + 3] if x.text and x.doc_index == b.doc_index), None)
+                di = docinfo.get(b.doc_index, {})
+                # a split file starting mid-text inside a TOC chapter continues that chapter
+                if use_html and i > first_b and first is not None and not _is_titleish(first) \
+                        and b.doc_index not in toc_docs and di.get("linear", True) \
+                        and not FRONT_BACK_HREF.search(posixpath.basename(b.href)):
+                    continue
                 bounds.setdefault(i, {"title": None, "signals": ["spine"]})
     else:
         for i, b in enumerate(blocks):
@@ -662,6 +726,8 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
             reasons.append("nome-file")
         if not di.get("linear", True):
             reasons.append("non-lineare")
+        if blocks[a].doc_index in toc_docs:
+            reasons.append("indice-html")
         if ch.word_count < 40:
             reasons.append("molto-breve")
         if reasons:
@@ -671,6 +737,75 @@ def detect_chapters(book: EpubBook) -> list[Chapter]:
             continue
         chapters.append(ch)
     return _group_subsections(_merge_part_headers(chapters))
+
+
+def _toc_bounds(entries: list[dict], blocks: list[Block]) -> tuple[dict[int, str], set]:
+    """Map TOC entries to block indices. Entries that point into the same file as their parent entry are
+    sub-sections (e.g. Kahneman: chapter file + one anchor per section) and are merged into the parent,
+    unless they look like numbered chapters or the merged parent would get too long.
+    Returns ({block index: title}, {indices whose sub-sections were merged})."""
+    first_in_doc: dict[str, int] = {}
+    for i, b in enumerate(blocks):
+        first_in_doc.setdefault(b.href, i)
+    mapped = []
+    parents: dict[int, str] = {}
+    for e in entries:
+        parents[e["depth"]] = e["title"]
+        title = e["title"]
+        if _is_bare_number(title) and e["depth"] > 1 and parents.get(e["depth"] - 1):
+            title = f'{parents[e["depth"] - 1]} - {title}'
+        if e["href"] not in first_in_doc:
+            continue
+        idx = first_in_doc[e["href"]]
+        if e["fragment"]:
+            hit = next((i for i in range(idx, len(blocks)) if blocks[i].href == e["href"]
+                        and e["fragment"] in blocks[i].ids), None)
+            if hit is not None:
+                idx = hit
+        mapped.append({"idx": idx, "title": title, "raw": e["title"], "depth": e["depth"], "href": e["href"]})
+
+    collapsed: set = set()
+    drop: set = set()
+    for k, m in enumerate(mapped):
+        kids, end = [], len(blocks)
+        for j in range(k + 1, len(mapped)):
+            if mapped[j]["depth"] <= m["depth"]:
+                end = mapped[j]["idx"]
+                break
+            if mapped[j]["depth"] == m["depth"] + 1:
+                kids.append(j)
+        same_file = [j for j in kids if mapped[j]["href"] == m["href"] and mapped[j]["idx"] > m["idx"]]
+        if not same_file or any(_chapter_like(mapped[j]["raw"])[0] >= 2 for j in same_file):
+            continue
+        if sum(len(b.text) for b in blocks[m["idx"]:end]) > MAX_COLLAPSED_CHARS:
+            continue
+        # drop the same-file children and everything nested below them
+        for j in same_file:
+            drop.add(j)
+            for d in range(j + 1, len(mapped)):
+                if mapped[d]["depth"] <= mapped[j]["depth"]:
+                    break
+                drop.add(d)
+        collapsed.add(m["idx"])
+
+    out: dict[int, str] = {}
+    for k, m in enumerate(mapped):
+        if k not in drop and m["idx"] not in out:
+            out[m["idx"]] = m["title"]
+    return out, collapsed & set(out)
+
+
+def _covers_book(bounds: dict[int, str], blocks: list[Block], skip_docs: set) -> bool:
+    """The boundaries span at least 70 % of the book's text (TOC pages themselves excluded)."""
+    if not bounds:
+        return False
+    total = sum(len(b.text) for b in blocks if b.doc_index not in skip_docs)
+    a, z = min(bounds), max(bounds)
+    last_doc = blocks[z].doc_index
+    while z + 1 < len(blocks) and blocks[z + 1].doc_index == last_doc:
+        z += 1
+    span = sum(len(b.text) for b in blocks[a:z + 1] if b.doc_index not in skip_docs)
+    return total > 0 and span >= 0.7 * total
 
 
 def _is_bare_number(t: str) -> bool:

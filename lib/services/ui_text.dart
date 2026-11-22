@@ -39,6 +39,7 @@ String chapterFlagLabel(AppLocalizations l, String flag) => switch (flag) {
   'nome-file' => l.flagFileName,
   'non-lineare' => l.flagNonLinear,
   'molto-breve' => l.flagVeryShort,
+  'indice-html' => l.flagHtmlToc,
   _ => flag,
 };
 

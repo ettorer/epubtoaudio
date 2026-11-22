@@ -1,10 +1,13 @@
 import 'package:epub_to_audio/l10n/app_localizations.dart';
 import 'package:epub_to_audio/main.dart';
+import 'package:epub_to_audio/models/chapter_item.dart';
+import 'package:epub_to_audio/screens/chapter_review_screen.dart';
 import 'package:epub_to_audio/services/app_state.dart';
 import 'package:epub_to_audio/services/settings_store.dart';
 import 'package:epub_to_audio/services/ui_text.dart';
 import 'package:epub_to_audio/services/worker_process_client.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,5 +55,47 @@ void main() {
     expect(find.text('Generate sample'), findsOneWidget);
     expect(find.text('Apri EPUB…'), findsNothing);
     expect(settings.uiLanguage, 'en');
+  });
+
+  testWidgets('chapter review: whole text is one selectable text, Copy all, undo button', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState(await SettingsStore.load());
+    state.chapters = [
+      ChapterItem(id: 'a', title: 'Uno', paragraphs: ['Primo paragrafo.', 'Secondo paragrafo.']),
+      ChapterItem(id: 'b', title: 'Due', paragraphs: ['Terzo.']),
+    ];
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: ChapterReviewScreen(state: state),
+    ));
+    expect(tester.widget<TextButton>(find.byKey(const Key('undoButton'))).onPressed, isNull);
+    await tester.tap(find.byTooltip('Merge with next').first);
+    await tester.pumpAndSettle();
+    expect(state.chapters.length, 1);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(state.chapters.length, 2, reason: 'Ctrl+Z undoes the merge');
+    expect(find.text('Undone: merge chapters'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Preview text').first);
+    await tester.pumpAndSettle();
+    final text = tester.widget<SelectableText>(find.byKey(const Key('chapterText')));
+    expect(text.data, 'Primo paragrafo.\n\nSecondo paragrafo.');
+    expect(find.byType(SelectableText), findsOneWidget);
+    await tester.tap(find.text('Copy all'));
+    await tester.pumpAndSettle();
+    expect(copied, 'Primo paragrafo.\n\nSecondo paragrafo.');
   });
 }
