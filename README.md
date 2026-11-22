@@ -1,4 +1,4 @@
-# epub_to_audio: EPUB → audiolibro MP3 (offline, italiano)
+# EPUB → audiobook MP3 (offline)
 
 Desktop app (Flutter: Linux, Windows, macOS) that converts an EPUB into **one MP3 per chapter**, fully offline, with
 **Piper** (default; all `it_IT-*` voices) or **Kokoro-82M** (voices `if_sara`, `im_nicola`). UI in Italian (default) or English.
