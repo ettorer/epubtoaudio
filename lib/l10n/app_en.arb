@@ -21,7 +21,7 @@
   "bookLanguage": "Book language (dc:language): {value}",
   "bookLanguageMissing": "not declared in the EPUB",
   "bookLanguageUndetermined": "{code} (undetermined)",
-  "languageName": "{code, select, it{Italian} en{English} fr{French} de{German} es{Spanish} pt{Portuguese} nl{Dutch} other{unknown}}",
+  "languageName": "{code, select, it{Italian} en{English} fr{French} de{German} es{Spanish} pt{Portuguese} nl{Dutch} eo{Esperanto} other{unknown}}",
   "sectionChapters": "Chapters",
   "chaptersSelectedOf": "{selected} of {total} selected",
   "wordsCount": "{count, plural, =1{1 word} other{{count} words}}",
@@ -41,6 +41,12 @@
   "noPiperVoices": "No Italian Piper voices in {dir}",
   "piperFallbackHint": "Piper (the default, much faster engine) has no Italian voices in {dir}: using Kokoro. Download the Piper voices (see README) and restart the app.",
   "noVoices": "No voices available",
+  "readingLanguage": "Reading language",
+  "readingLanguageIt": "Italian",
+  "readingLanguageEo": "Esperanto",
+  "readingLanguageEoHelper": "Italian voice with Esperanto pronunciation (ĵ, ĥ, ŭ approximated)",
+  "esperantoNeedsPiper": "Esperanto is only available with the Piper engine",
+  "esperantoBookNeedsPiper": "This book looks like Esperanto: choose the Piper engine to read it with Esperanto pronunciation",
   "sectionOutput": "Output",
   "chooseFolder": "Choose folder",
   "outputFolderDialogTitle": "Destination folder",
@@ -134,5 +140,6 @@
   "errFileNotFound": "File not found: {path}",
   "errUnknownEngine": "Unknown engine: {engine}",
   "errSampleRate": "Inconsistent sample rate between audio blocks",
+  "errReadingLanguage": "The {engine} engine does not support the reading language '{language}' (Esperanto needs Piper)",
   "errInternal": "Worker error: {details}"
 }

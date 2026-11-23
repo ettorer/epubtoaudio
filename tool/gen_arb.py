@@ -30,8 +30,8 @@ T = {
                   "Language declared in the EPUB metadata"),
  "bookLanguageMissing": ("non indicata nell'EPUB", "not declared in the EPUB", {}, ""),
  "bookLanguageUndetermined": ("{code} (non determinata)", "{code} (undetermined)", {"code": S}, "dc:language 'und' (ISO 639-2: undetermined)"),
- "languageName": ("{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} other{sconosciuta}}",
-                  "{code, select, it{Italian} en{English} fr{French} de{German} es{Spanish} pt{Portuguese} nl{Dutch} other{unknown}}",
+ "languageName": ("{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} eo{esperanto} other{sconosciuta}}",
+                  "{code, select, it{Italian} en{English} fr{French} de{German} es{Spanish} pt{Portuguese} nl{Dutch} eo{Esperanto} other{unknown}}",
                   {"code": S}, "Name of a language from its primary ISO 639-1 subtag"),
  # chapters card
  "sectionChapters": ("Capitoli", "Chapters", {}, ""),
@@ -55,6 +55,13 @@ T = {
  "piperFallbackHint": ("Piper (motore predefinito, molto più veloce) non ha voci italiane in {dir}: uso Kokoro. Scarica le voci Piper (vedi README) e riavvia l'app.",
                        "Piper (the default, much faster engine) has no Italian voices in {dir}: using Kokoro. Download the Piper voices (see README) and restart the app.", {"dir": S}, ""),
  "noVoices": ("Nessuna voce disponibile", "No voices available", {}, ""),
+ "readingLanguage": ("Lingua di lettura", "Reading language", {}, "Pronunciation rules used to read the text (the voices are Italian)"),
+ "readingLanguageIt": ("Italiano", "Italian", {}, ""),
+ "readingLanguageEo": ("Esperanto", "Esperanto", {}, ""),
+ "readingLanguageEoHelper": ("Voce italiana con pronuncia esperanto (ĵ, ĥ, ŭ approssimate)", "Italian voice with Esperanto pronunciation (ĵ, ĥ, ŭ approximated)", {}, ""),
+ "esperantoNeedsPiper": ("L'esperanto è disponibile solo con il motore Piper", "Esperanto is only available with the Piper engine", {}, ""),
+ "esperantoBookNeedsPiper": ("Questo libro sembra in esperanto: scegli il motore Piper per leggerlo con la pronuncia esperanto",
+                             "This book looks like Esperanto: choose the Piper engine to read it with Esperanto pronunciation", {}, ""),
  # output panel
  "sectionOutput": ("Uscita", "Output", {}, ""),
  "chooseFolder": ("Scegli cartella", "Choose folder", {}, ""),
@@ -160,6 +167,8 @@ T = {
  "errFileNotFound": ("File non trovato: {path}", "File not found: {path}", {"path": S}, ""),
  "errUnknownEngine": ("Motore sconosciuto: {engine}", "Unknown engine: {engine}", {"engine": S}, ""),
  "errSampleRate": ("Frequenza di campionamento incoerente tra i blocchi audio", "Inconsistent sample rate between audio blocks", {}, ""),
+ "errReadingLanguage": ("Il motore {engine} non supporta la lingua di lettura '{language}' (l'esperanto richiede Piper)",
+                        "The {engine} engine does not support the reading language '{language}' (Esperanto needs Piper)", {"language": S, "engine": S}, ""),
  "errInternal": ("Errore del worker: {details}", "Worker error: {details}", {"details": S}, ""),
 }
 

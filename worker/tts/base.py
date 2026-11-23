@@ -15,6 +15,7 @@ import soundfile as sf
 
 
 from errors import SetupError as TtsSetupError  # noqa: E402,F401  (re-export, kept for compatibility)
+from errors import WorkerError  # noqa: E402
 
 
 @dataclass
@@ -32,18 +33,30 @@ class VoiceInfo:
 
 class TtsEngineProvider(abc.ABC):
     engine_id: str = ""
+    #: Reading languages (pronunciation rules) the engine can apply to the text, ISO 639-1. Voices are
+    #: Italian; Piper can also read Esperanto with an Italian voice (espeak-ng "eo" phonemization).
+    reading_languages: tuple[str, ...] = ("it",)
 
     @abc.abstractmethod
     def list_voices(self, language: str = "it") -> list[VoiceInfo]:
         ...
 
     @abc.abstractmethod
-    def synthesize(self, text: str, voice_id: str, speed: float) -> tuple[np.ndarray, int]:
-        """Return (mono float32 samples, sample_rate)."""
+    def synthesize(self, text: str, voice_id: str, speed: float, language: str = "it") -> tuple[np.ndarray, int]:
+        """Return (mono float32 samples, sample_rate). [language] = reading language (see reading_languages);
+        the default "it" keeps the voice's own pronunciation."""
 
-    def synthesize_to_wav(self, text: str, voice_id: str, speed: float, out_wav_path: Path) -> None:
-        audio, sr = self.synthesize(text, voice_id, speed)
+    def synthesize_to_wav(self, text: str, voice_id: str, speed: float, out_wav_path: Path,
+                          language: str = "it") -> None:
+        audio, sr = self.synthesize(text, voice_id, speed, language=language)
         sf.write(str(out_wav_path), audio, sr, subtype="PCM_16")
+
+    def check_reading_language(self, language: str) -> None:
+        if language not in self.reading_languages:
+            raise WorkerError("reading_language_unsupported",
+                              f"Engine '{self.engine_id}' cannot read language '{language}'"
+                              + (" (Esperanto needs the Piper engine)" if language == "eo" else ""),
+                              engine=self.engine_id, language=language)
 
     def warm_up(self, voice_id: str) -> None:  # optional
         pass

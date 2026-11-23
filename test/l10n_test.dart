@@ -34,6 +34,12 @@ void main() {
     expect(bookLanguageLabel(en, 'xx'), 'xx');
     expect(bookLanguageLabel(it, ''), "non indicata nell'EPUB");
     expect(chapterFlagLabel(en, 'molto-breve'), 'very short');
+    expect(bookLanguageLabel(it, 'eo'), 'eo (esperanto)');
+    expect(bookLanguageLabel(en, 'eo'), 'eo (Esperanto)');
+    final rl = WorkerException('reading_language_unsupported', 'raw', params: {'language': 'eo', 'engine': 'kokoro'});
+    expect(describeError(it, rl), contains("l'esperanto richiede Piper"));
+    expect(describeError(en, rl), contains('Esperanto needs Piper'));
+    expect([it.readingLanguage, en.readingLanguage], ['Lingua di lettura', 'Reading language']);
   });
 
   testWidgets('UI language switches live and is persisted', (tester) async {

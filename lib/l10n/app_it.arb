@@ -46,7 +46,7 @@
       }
     }
   },
-  "languageName": "{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} other{sconosciuta}}",
+  "languageName": "{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} eo{esperanto} other{sconosciuta}}",
   "@languageName": {
     "description": "Name of a language from its primary ISO 639-1 subtag",
     "placeholders": {
@@ -119,6 +119,15 @@
     }
   },
   "noVoices": "Nessuna voce disponibile",
+  "readingLanguage": "Lingua di lettura",
+  "@readingLanguage": {
+    "description": "Pronunciation rules used to read the text (the voices are Italian)"
+  },
+  "readingLanguageIt": "Italiano",
+  "readingLanguageEo": "Esperanto",
+  "readingLanguageEoHelper": "Voce italiana con pronuncia esperanto (ĵ, ĥ, ŭ approssimate)",
+  "esperantoNeedsPiper": "L'esperanto è disponibile solo con il motore Piper",
+  "esperantoBookNeedsPiper": "Questo libro sembra in esperanto: scegli il motore Piper per leggerlo con la pronuncia esperanto",
   "sectionOutput": "Uscita",
   "chooseFolder": "Scegli cartella",
   "outputFolderDialogTitle": "Cartella di destinazione",
@@ -505,6 +514,17 @@
     }
   },
   "errSampleRate": "Frequenza di campionamento incoerente tra i blocchi audio",
+  "errReadingLanguage": "Il motore {engine} non supporta la lingua di lettura '{language}' (l'esperanto richiede Piper)",
+  "@errReadingLanguage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
   "errInternal": "Errore del worker: {details}",
   "@errInternal": {
     "placeholders": {

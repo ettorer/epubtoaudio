@@ -5,13 +5,20 @@ Requests (one JSON object per line):
   {"id": "1", "cmd": "ping"}
   {"id": "2", "cmd": "list_voices", "engine": "kokoro"|"piper", "language": "it", "piper_models_dir": "..."}
   {"id": "3", "cmd": "inspect", "epub": "/path/book.epub"}
-  {"id": "4", "cmd": "sample", "engine": "...", "voice": "...", "speed": 1.0, "text": "..."}
+  {"id": "4", "cmd": "sample", "engine": "...", "voice": "...", "speed": 1.0, "text": "...",
+          "reading_language": "it"|"eo"}
   {"id": "5", "cmd": "convert", "engine": "...", "voice": "...", "speed": 1.0, "output_dir": "...",
+          "reading_language": "it"|"eo",
           "bitrate": "64k", "overwrite": false, "cover": "/path/cover.jpg"|null,
           "metadata": {"title","author","year","genre"},
           "chapters": [{"index": 1, "title": "...", "paragraphs": ["..."]}, ...]}
   {"id": "6", "cmd": "cancel", "target": "5"}
   {"id": "7", "cmd": "shutdown"}
+
+"reading_language" (optional, default "it") = pronunciation rules applied to the text. Voices are always
+Italian; "eo" (Esperanto) is Piper-only: an Italian Piper voice reads with espeak-ng's Esperanto rules
+(error code "reading_language_unsupported" with Kokoro). With "eo" the default sample text is Esperanto
+and the SYLT/USLT language is "epo".
 
 Every response/event carries the request id:
   {"id": "...", "event": "result", "data": {...}}
@@ -74,6 +81,37 @@ TITLE_PAUSE = 0.9
 
 class Cancelled(Exception):
     pass
+
+
+READING_LANGUAGES = ("it", "eo")
+DEFAULT_SAMPLE_TEXT = {
+    "it": "Questo è un campione della voce selezionata.",
+    "eo": "Saluton! Ĉi tio estas specimeno de la elektita voĉo, kiu legas en Esperanto.",
+}
+
+
+def reading_language(req: dict) -> str:
+    """Reading language of a sample/convert request: "it" (default) or "eo"; "eo-XX"/"EO" are accepted."""
+    raw = str(req.get("reading_language") or "it").strip().lower().replace("_", "-").split("-")[0] or "it"
+    if raw not in READING_LANGUAGES:
+        raise WorkerError("reading_language_unsupported", f"Unsupported reading language '{raw}'",
+                          engine=req.get("engine", ""), language=raw)
+    return raw
+
+
+def synthesize(eng, text: str, voice: str, speed: float, language: str):
+    """Italian keeps the original 3-argument call, so any engine implementing the old interface still works."""
+    if language == "it":
+        return eng.synthesize(text, voice, speed)
+    return eng.synthesize(text, voice, speed, language=language)
+
+
+def check_language(eng, language: str) -> None:
+    if language not in getattr(eng, "reading_languages", ("it",)):
+        raise WorkerError("reading_language_unsupported",
+                          f"Engine '{eng.engine_id}' cannot read language '{language}'"
+                          + (" (Esperanto needs the Piper engine)" if language == "eo" else ""),
+                          engine=eng.engine_id, language=language)
 
 
 def emit(obj: dict) -> None:
@@ -182,10 +220,12 @@ class Worker:
 
     def cmd_sample(self, req):
         eng = self.engine(req)
-        text = (req.get("text") or "").strip() or "Questo è un campione della voce selezionata."
+        lang = reading_language(req)
+        check_language(eng, lang)
+        text = (req.get("text") or "").strip() or DEFAULT_SAMPLE_TEXT[lang]
         text = text[:600]
         t0 = time.time()
-        audio, sr = eng.synthesize(text, req["voice"], float(req.get("speed", 1.0)))
+        audio, sr = synthesize(eng, text, req["voice"], float(req.get("speed", 1.0)), lang)
         out = Path(req.get("out") or (TMP_ROOT / f"sample_{eng.engine_id}_{req['voice']}_{int(time.time()*1000)}.wav"))
         sf.write(str(out), audio, sr, subtype="PCM_16")
         return {"path": str(out), "seconds": round(len(audio) / sr, 2), "elapsed": round(time.time() - t0, 2)}
@@ -194,6 +234,8 @@ class Worker:
         rid = req["id"]
         eng = self.engine(req)
         voice, speed = req["voice"], float(req.get("speed", 1.0))
+        reading = reading_language(req)
+        check_language(eng, reading)  # before creating anything
         out_dir = Path(req["output_dir"]).expanduser()
         out_dir.mkdir(parents=True, exist_ok=True)
         md = req.get("metadata") or {}
@@ -209,7 +251,8 @@ class Worker:
         book = None
         if export_images and req.get("epub") and any(c.get("images") for c in chapters):
             book = EpubBook(req["epub"])
-        lang = image_sync.id3_lang(md.get("language"))
+        # lyrics language: what is actually spoken (Esperanto reading -> "epo"), else the book's dc:language
+        lang = image_sync.id3_lang("eo" if reading == "eo" else md.get("language"))
         total_chunks = sum(len(p) for p in plans) or 1
         t_start = time.time()
         done_chunks = 0
@@ -244,7 +287,7 @@ class Worker:
                         if cancel.is_set():
                             raise Cancelled()
                         progress(stage="synth", chapter=n, chapter_title=ch["title"], chunk=k, chunks=len(plan))
-                        audio, sr = eng.synthesize(text, voice, speed)
+                        audio, sr = synthesize(eng, text, voice, speed, reading)
                         if writer is None:
                             sr_ref = sr
                             writer = sf.SoundFile(str(wav), "w", samplerate=sr, channels=1, subtype="PCM_16")

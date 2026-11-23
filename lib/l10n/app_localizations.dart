@@ -229,7 +229,7 @@ abstract class AppLocalizations {
   /// Name of a language from its primary ISO 639-1 subtag
   ///
   /// In it, this message translates to:
-  /// **'{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} other{sconosciuta}}'**
+  /// **'{code, select, it{italiano} en{inglese} fr{francese} de{tedesco} es{spagnolo} pt{portoghese} nl{olandese} eo{esperanto} other{sconosciuta}}'**
   String languageName(String code);
 
   /// No description provided for @sectionChapters.
@@ -345,6 +345,42 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Nessuna voce disponibile'**
   String get noVoices;
+
+  /// Pronunciation rules used to read the text (the voices are Italian)
+  ///
+  /// In it, this message translates to:
+  /// **'Lingua di lettura'**
+  String get readingLanguage;
+
+  /// No description provided for @readingLanguageIt.
+  ///
+  /// In it, this message translates to:
+  /// **'Italiano'**
+  String get readingLanguageIt;
+
+  /// No description provided for @readingLanguageEo.
+  ///
+  /// In it, this message translates to:
+  /// **'Esperanto'**
+  String get readingLanguageEo;
+
+  /// No description provided for @readingLanguageEoHelper.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce italiana con pronuncia esperanto (ĵ, ĥ, ŭ approssimate)'**
+  String get readingLanguageEoHelper;
+
+  /// No description provided for @esperantoNeedsPiper.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'esperanto è disponibile solo con il motore Piper'**
+  String get esperantoNeedsPiper;
+
+  /// No description provided for @esperantoBookNeedsPiper.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo libro sembra in esperanto: scegli il motore Piper per leggerlo con la pronuncia esperanto'**
+  String get esperantoBookNeedsPiper;
 
   /// No description provided for @sectionOutput.
   ///
@@ -903,6 +939,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Frequenza di campionamento incoerente tra i blocchi audio'**
   String get errSampleRate;
+
+  /// No description provided for @errReadingLanguage.
+  ///
+  /// In it, this message translates to:
+  /// **'Il motore {engine} non supporta la lingua di lettura \'{language}\' (l\'esperanto richiede Piper)'**
+  String errReadingLanguage(String language, String engine);
 
   /// No description provided for @errInternal.
   ///

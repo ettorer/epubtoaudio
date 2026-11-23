@@ -63,6 +63,35 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reading languages (pronunciation rules) sent to the worker. Voices are always Italian; Esperanto is
+  /// read by an Italian Piper voice with espeak-ng's Esperanto rules, so it needs the Piper engine.
+  static const readingLanguages = ['it', 'eo'];
+  String _preferredReadingLanguage = 'it';
+
+  /// What the user (or the book's dc:language) chose. Kept while Kokoro is selected, so switching back to
+  /// Piper restores it. Not persisted: it belongs to the open book.
+  String get preferredReadingLanguage => _preferredReadingLanguage;
+
+  /// Effective reading language: Kokoro can only read Italian.
+  String get readingLanguage => esperantoAvailable ? _preferredReadingLanguage : 'it';
+  bool get esperantoAvailable => config.engine == TtsEngine.piper;
+
+  /// dc:language starts with "eo" (unreliable: the user can change the reading language).
+  bool get bookLooksEsperanto => (metadata?.language ?? '').trim().toLowerCase().startsWith('eo');
+
+  void setReadingLanguage(String code) {
+    if (!readingLanguages.contains(code) || (code == 'eo' && !esperantoAvailable)) return;
+    if (code == _preferredReadingLanguage) return;
+    _preferredReadingLanguage = code;
+    samplePath = null;
+    notifyListeners();
+  }
+
+  /// Default for a newly opened book: Esperanto if its dc:language starts with "eo", otherwise Italian.
+  void applyBookReadingLanguage() {
+    _preferredReadingLanguage = bookLooksEsperanto ? 'eo' : 'it';
+  }
+
   bool loadingEpub = false;
   bool loadingVoices = false;
   bool generatingSample = false;
@@ -149,7 +178,7 @@ class AppState extends ChangeNotifier {
     config.engine = e;
     settings.engine = e.id;
     config.voice = settings.voiceFor(e.id);
-    samplePath = null;
+    samplePath = null; // also needed because the effective reading language may change (Kokoro = Italian)
     notifyListeners();
     if (!voices.containsKey(e)) {
       await loadVoices(e);
@@ -181,6 +210,7 @@ class AppState extends ChangeNotifier {
       epubPath = path;
       metadata = BookMetadata.fromJson(Map<String, dynamic>.from(r['metadata'] as Map));
       chapters = (r['chapters'] as List).map((c) => ChapterItem.fromJson(Map<String, dynamic>.from(c as Map))).toList();
+      applyBookReadingLanguage();
       _undo.clear();
       _renamingId = null;
       samplePath = null;
@@ -197,7 +227,11 @@ class AppState extends ChangeNotifier {
   String defaultSampleText() {
     final first = selectedChapters.isNotEmpty ? selectedChapters.first : (chapters.isNotEmpty ? chapters.first : null);
     // Spoken text for the (Italian) voices, not UI text.
-    if (first == null) return 'Questo è un breve campione della voce selezionata, per valutarne timbro e velocità.';
+    if (first == null) {
+      return readingLanguage == 'eo'
+          ? 'Saluton! Ĉi tio estas specimeno de la elektita voĉo, kiu legas en Esperanto.'
+          : 'Questo è un breve campione della voce selezionata, per valutarne timbro e velocità.';
+    }
     final text = first.paragraphs.join(' ');
     if (text.length <= 450) return text;
     final cut = text.substring(0, 450);
@@ -214,6 +248,7 @@ class AppState extends ChangeNotifier {
         'engine': config.engine.id,
         'voice': config.voice,
         'speed': config.speed,
+        'reading_language': readingLanguage,
         'text': sampleText.trim().isNotEmpty ? sampleText.trim() : defaultSampleText(),
         'piper_models_dir': settings.piperModelsDir,
       });
@@ -348,6 +383,7 @@ class AppState extends ChangeNotifier {
       'engine': config.engine.id,
       'voice': config.voice,
       'speed': config.speed,
+      'reading_language': readingLanguage,
       'piper_models_dir': settings.piperModelsDir,
       'output_dir': bookOutputDir,
       'bitrate': settings.bitrate,

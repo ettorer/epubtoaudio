@@ -221,6 +221,27 @@ genre `Audiobook`, year, front cover (non-JPEG covers are converted to JPEG).
 conversion skips chapters whose MP3 already exists (unless *Rigenera i capitoli già presenti* is checked). Cancelling
 removes temporary WAV/part files.
 
+## Esperanto books (experimental)
+
+There is no Esperanto voice for Kokoro or Piper, so Esperanto EPUBs are read by an **Italian Piper voice with
+Esperanto pronunciation**:
+
+* Piper turns text into phonemes with espeak-ng and then a voice model speaks them. For Esperanto the worker
+  phonemizes with espeak-ng's Esperanto rules (`eo`) and keeps the Italian voice (Paola, Riccardo, Serena).
+  The Esperanto rules are part of the espeak-ng data **bundled in `piper-tts`**, so **nothing extra needs to be
+  installed** on any OS: the usual Piper setup and Italian voices are enough.
+* Every Esperanto phoneme exists in the Italian voices, so nothing is dropped. Most sounds are native to Italian
+  (ĉ, ĝ, ŝ, c = ts, stress on the second-to-last syllable); **ĵ, ĥ and ŭ** (and the diphthongs aŭ, ej…) have no
+  Italian equivalent and come out as the Italian voice's closest approximation. It sounds like an Italian
+  speaker reading Esperanto; the quality still has to be **evaluated by an Esperanto speaker**.
+* Numbers are read in Esperanto (`1887` → *mil okcent okdek sep*) and common abbreviations are expanded
+  (`k.t.p.` → *kaj tiel plu*); foreign names are read with Esperanto spelling rules (*William* → *vi-li-am*).
+* In the app: **Voce → Lingua di lettura / Reading language** = *Italiano* or *Esperanto*. It defaults to Esperanto
+  when the EPUB's `dc:language` starts with `eo` (often missing or wrong, so check it). Esperanto is **Piper only**:
+  with Kokoro the field shows Italian, Esperanto is disabled and a hint says it needs Piper; switching back to Piper
+  restores the Esperanto choice. Samples use the same setting.
+* Worker: `"reading_language": "eo"` in `sample` / `convert` requests (default `"it"`); SYLT/USLT language `epo`.
+
 ## Images and SYLT sync (for image-aware players)
 
 When **Esporta immagini e sincronizzazione (SYLT)** is on (the default), the EPUB's images are exported. Each chapter MP3 that contains images then records the moment each one appears. Chapters without images get no image files, no JSON and no sync tags.
@@ -262,7 +283,7 @@ SYLT is the primary tag:
 |---|---|
 | ID3 version | v2.3 (same as the other tags) |
 | Text encoding | 1 = UTF-16 with BOM (UTF-8 is not allowed in v2.3) |
-| Language | ISO-639-2 code from the book's `dc:language` (`ita`, `eng`, `fra`…); `ita` if missing or `und` |
+| Language | ISO-639-2 code from the book's `dc:language` (`ita`, `eng`, `fra`…); `ita` if missing or `und`; `epo` when the reading language is Esperanto |
 | Timestamp format | 2 = milliseconds |
 | Content type | 1 = lyrics |
 | Content descriptor | `images` |
@@ -334,10 +355,10 @@ cd .. && flutter analyze && flutter test
 
 ## Worker protocol (JSON lines)
 
-Request: `{"id": "7", "cmd": "convert", "engine": "kokoro", "voice": "if_sara", "speed": 1.0, "output_dir": "...",
+Request: `{"id": "7", "cmd": "convert", "engine": "kokoro", "voice": "if_sara", "speed": 1.0, "reading_language": "it", "output_dir": "...",
 "bitrate": "64k", "overwrite": false, "cover": "/path.jpg", "epub": "/book.epub", "export_images": true, "metadata": {..., "language": "it"},
 "chapters": [{"index": 1, "title": "...", "paragraphs": [...], "images": [{"para": 5, "href": "OEBPS/Images/x.jpg", "caption": "...", ...}]}]}`
-(`inspect` returns the same `images` list per chapter; `para` = index of the paragraph the image precedes.)
+(`reading_language`: `it` default, `eo` = Esperanto, Piper only; also accepted by `sample`.) (`inspect` returns the same `images` list per chapter; `para` = index of the paragraph the image precedes.)
 Events: `{"id": "7", "event": "progress", "stage": "synth|encode|chapter_done|skipped", "chapter": 3, "total_chapters": 14,
 "chunk": 12, "chunks": 45, "overall": 0.21, "elapsed": 812.3}`, then `result` | `error` (`kind: setup|error`, `code`, `params`, `message`) | `cancelled`.
 Cancel: `{"id": "8", "cmd": "cancel", "target": "7"}`. Library output is redirected to stderr, so stdout carries only protocol lines.

@@ -171,4 +171,40 @@ void main() {
       expect((r['metadata'] as Map)['genre'], 'Audiobook');
     });
   });
+
+  test('reading language: Esperanto from dc:language, Piper only, sent in sample and convert requests', () async {
+    SharedPreferences.setMockInitialValues({'output_dir': '/tmp/out'});
+    final s = AppState(await SettingsStore.load());
+    s.voices[TtsEngine.piper] = const [VoiceInfo(id: 'it_IT-paola-medium', name: 'Paola')];
+    s.voices[TtsEngine.kokoro] = const [VoiceInfo(id: 'if_sara', name: 'Sara')];
+    expect(s.readingLanguage, 'it');
+    s.metadata = BookMetadata(title: 'La Hobito', language: 'eo');
+    s.applyBookReadingLanguage();
+    expect(s.bookLooksEsperanto, isTrue);
+    expect(s.readingLanguage, 'eo');
+    expect(s.buildConvertRequest()['reading_language'], 'eo');
+    expect(s.defaultSampleText(), startsWith('Saluton!'));
+    // Kokoro: Italian only, Esperanto cannot be chosen; the choice comes back with Piper
+    await s.setEngine(TtsEngine.kokoro);
+    expect(s.esperantoAvailable, isFalse);
+    expect(s.readingLanguage, 'it');
+    expect(s.buildConvertRequest()['reading_language'], 'it');
+    s.setReadingLanguage('eo');
+    expect(s.readingLanguage, 'it');
+    await s.setEngine(TtsEngine.piper);
+    expect(s.readingLanguage, 'eo');
+    s.setReadingLanguage('it');
+    expect(s.readingLanguage, 'it');
+    s.setReadingLanguage('fr');
+    expect(s.readingLanguage, 'it');
+    // other books default to Italian ("eo" prefix only)
+    for (final lang in ['it-IT', '', 'en', 'et']) {
+      s.metadata = BookMetadata(language: lang);
+      s.applyBookReadingLanguage();
+      expect(s.readingLanguage, 'it', reason: lang);
+    }
+    s.metadata = BookMetadata(language: 'EO-xx');
+    s.applyBookReadingLanguage();
+    expect(s.readingLanguage, 'eo');
+  });
 }

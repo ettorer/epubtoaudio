@@ -28,8 +28,15 @@ def _default_models_dir() -> Path:
 DEFAULT_MODELS_DIR = _default_models_dir()
 
 
+#: Reading language -> espeak-ng voice used for phonemization. None = the voice's own (from its .onnx.json).
+#: Esperanto is read by an Italian voice: espeak-ng's "eo" rules (bundled in piper-tts) produce IPA whose
+#: phonemes all exist in the Italian voices' phoneme_id_map.
+ESPEAK_VOICES: dict[str, str | None] = {"it": None, "eo": "eo"}
+
+
 class PiperEngine(TtsEngineProvider):
     engine_id = "piper"
+    reading_languages = tuple(ESPEAK_VOICES)
 
     def __init__(self, models_dir: str | Path | None = None) -> None:
         self.models_dir = Path(models_dir) if models_dir else DEFAULT_MODELS_DIR
@@ -87,15 +94,25 @@ class PiperEngine(TtsEngineProvider):
     def warm_up(self, voice_id: str) -> None:
         self._load(voice_id)
 
-    def synthesize(self, text: str, voice_id: str, speed: float) -> tuple[np.ndarray, int]:
+    def synthesize(self, text: str, voice_id: str, speed: float, language: str = "it") -> tuple[np.ndarray, int]:
         from piper import SynthesisConfig
+        self.check_reading_language(language)
         with self._lock:
             voice = self._load(voice_id)
             cfg = SynthesisConfig(length_scale=1.0 / max(0.25, float(speed)))
             parts, sr = [], voice.config.sample_rate
-            for chunk in voice.synthesize(text, syn_config=cfg):
-                parts.append(np.asarray(chunk.audio_float_array, dtype=np.float32).reshape(-1))
-                sr = chunk.sample_rate
+            # Voices are cached and shared: the espeak voice is overridden only for this call (under the
+            # lock, so no other synthesis sees it) and always restored.
+            original = voice.config.espeak_voice
+            override = ESPEAK_VOICES.get(language)
+            try:
+                if override:
+                    voice.config.espeak_voice = override
+                for chunk in voice.synthesize(text, syn_config=cfg):
+                    parts.append(np.asarray(chunk.audio_float_array, dtype=np.float32).reshape(-1))
+                    sr = chunk.sample_rate
+            finally:
+                voice.config.espeak_voice = original
         if not parts:
             return np.zeros(0, dtype=np.float32), sr
         return np.concatenate(parts), sr

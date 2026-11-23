@@ -28,6 +28,7 @@ String describeError(AppLocalizations l, Object e) {
     'file_not_found' => l.errFileNotFound(v('path')),
     'unknown_engine' => l.errUnknownEngine(v('engine')),
     'sample_rate_mismatch' => l.errSampleRate,
+    'reading_language_unsupported' => l.errReadingLanguage(v('language'), v('engine')),
     _ => l.errInternal(p['details'] ?? e.message),
   };
 }
@@ -43,7 +44,7 @@ String chapterFlagLabel(AppLocalizations l, String flag) => switch (flag) {
   _ => flag,
 };
 
-const _knownLanguages = {'it', 'en', 'fr', 'de', 'es', 'pt', 'nl'};
+const _knownLanguages = {'it', 'en', 'fr', 'de', 'es', 'pt', 'nl', 'eo'};
 
 /// "it (italiano)" for a dc:language value such as "it" or "it-IT"; a fallback when missing.
 String bookLanguageLabel(AppLocalizations l, String raw) {

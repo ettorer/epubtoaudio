@@ -309,6 +309,37 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Italian / Esperanto. Esperanto is Piper-only: with Kokoro it is disabled, the field shows Italian and a
+  /// hint explains why (the user's choice comes back when Piper is selected again).
+  Widget _readingLanguageField() {
+    final eoOk = s.esperantoAvailable;
+    final String? helper;
+    if (!eoOk) {
+      helper = s.bookLooksEsperanto ? l.esperantoBookNeedsPiper : l.esperantoNeedsPiper;
+    } else {
+      helper = s.readingLanguage == 'eo' ? l.readingLanguageEoHelper : null;
+    }
+    return DropdownButtonFormField<String>(
+      key: ValueKey('reading-${s.config.engine.id}-${s.readingLanguage}'),
+      initialValue: s.readingLanguage,
+      decoration: InputDecoration(
+        labelText: l.readingLanguage,
+        prefixIcon: const Icon(Icons.translate),
+        helperText: helper,
+        helperMaxLines: 2,
+      ),
+      items: [
+        DropdownMenuItem(value: 'it', child: Text(l.readingLanguageIt)),
+        DropdownMenuItem(
+          value: 'eo',
+          enabled: eoOk,
+          child: Text(eoOk ? l.readingLanguageEo : '${l.readingLanguageEo} (Piper)'),
+        ),
+      ],
+      onChanged: (v) => v == null ? null : s.setReadingLanguage(v),
+    );
+  }
+
   Widget _voicePanel(BuildContext context) {
     final voices = s.currentVoices;
     final voiceValue = voices.any((v) => v.id == s.config.voice) ? s.config.voice : null;
@@ -354,6 +385,8 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(s.voicesError!(l), style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ),
+          const SizedBox(height: 12),
+          _readingLanguageField(),
           const SizedBox(height: 12),
           Row(
             children: [

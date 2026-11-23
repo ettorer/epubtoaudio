@@ -2,7 +2,7 @@
 
 Formats written for each chapter that has images (see README, "Images and SYLT"):
   * images/NN-ii.ext        NN = track number, ii = image number within the chapter (01, 02...)
-  * SYLT (ID3v2.3, UTF-16, lang ita/eng..., content type 1 = lyrics, timestamp format 2 = milliseconds,
+  * SYLT (ID3v2.3, UTF-16, lang ita/eng/epo..., content type 1 = lyrics, timestamp format 2 = milliseconds,
           descriptor "images"): one entry per image, text = "images/NN-ii.ext", time = ms from track start
   * USLT (same lang, descriptor ""): LRC lines "[mm:ss.xx]images/NN-ii.ext", for players that only read
           (synced) lyrics from USLT
@@ -19,7 +19,7 @@ from audio_encoder import ffmpeg_path
 
 SYLT_DESCRIPTOR = "images"
 IMAGES_DIR = "images"
-_ISO639_2 = {"it": "ita", "en": "eng", "fr": "fra", "de": "deu", "es": "spa", "pt": "por", "nl": "nld"}
+_ISO639_2 = {"it": "ita", "en": "eng", "fr": "fra", "de": "deu", "es": "spa", "pt": "por", "nl": "nld", "eo": "epo"}
 
 
 def id3_lang(language: str | None) -> str:

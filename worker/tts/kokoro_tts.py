@@ -57,7 +57,8 @@ class KokoroEngine(TtsEngineProvider):
             raise SetupError("kokoro_voice_missing", f"Kokoro voice '{voice_id}' not in cache. {SETUP_HELP}\nDetails: {e}",
                              voice=voice_id, details=e) from e
 
-    def synthesize(self, text: str, voice_id: str, speed: float) -> tuple[np.ndarray, int]:
+    def synthesize(self, text: str, voice_id: str, speed: float, language: str = "it") -> tuple[np.ndarray, int]:
+        self.check_reading_language(language)  # Italian only (Esperanto is Piper-only)
         with self._lock:
             self.warm_up(voice_id)
             pipe = self._get_pipeline()

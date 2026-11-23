@@ -89,6 +89,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'es': 'spagnolo',
       'pt': 'portoghese',
       'nl': 'olandese',
+      'eo': 'esperanto',
       'other': 'sconosciuta',
     });
     return '$_temp0';
@@ -176,6 +177,27 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noVoices => 'Nessuna voce disponibile';
+
+  @override
+  String get readingLanguage => 'Lingua di lettura';
+
+  @override
+  String get readingLanguageIt => 'Italiano';
+
+  @override
+  String get readingLanguageEo => 'Esperanto';
+
+  @override
+  String get readingLanguageEoHelper =>
+      'Voce italiana con pronuncia esperanto (ĵ, ĥ, ŭ approssimate)';
+
+  @override
+  String get esperantoNeedsPiper =>
+      'L\'esperanto è disponibile solo con il motore Piper';
+
+  @override
+  String get esperantoBookNeedsPiper =>
+      'Questo libro sembra in esperanto: scegli il motore Piper per leggerlo con la pronuncia esperanto';
 
   @override
   String get sectionOutput => 'Uscita';
@@ -543,6 +565,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get errSampleRate =>
       'Frequenza di campionamento incoerente tra i blocchi audio';
+
+  @override
+  String errReadingLanguage(String language, String engine) {
+    return 'Il motore $engine non supporta la lingua di lettura \'$language\' (l\'esperanto richiede Piper)';
+  }
 
   @override
   String errInternal(String details) {
